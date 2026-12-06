@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAgenda,
+  buildCompleted,
   markDone,
   matchItem,
   normalizeForMatch,
@@ -193,5 +194,71 @@ describe("markDone", () => {
     if (!missing.ok) {
       expect(missing.error.code).toBe("ITEM_NOT_FOUND");
     }
+  });
+});
+
+describe("buildCompleted", () => {
+  it("returns only done actions and deferred items sorted newest meeting first", () => {
+    const series: Series = {
+      id: "series-1",
+      name: "Product Weekly",
+      meetings: [
+        {
+          id: "m-1",
+          date: "2026-11-01",
+          title: "Meeting 1",
+          transcriptLines: [],
+          status: "extracted",
+          items: [
+            makeItem({
+              id: "done-action-old",
+              type: "action",
+              text: "Old done action",
+              owner: "Alice",
+              status: "done",
+              firstSeenMeetingId: "m-1",
+            }),
+            makeItem({
+              id: "open-action",
+              type: "action",
+              text: "Still open",
+              status: "open",
+              firstSeenMeetingId: "m-1",
+            }),
+          ],
+        },
+        {
+          id: "m-2",
+          date: "2026-11-08",
+          title: "Meeting 2",
+          transcriptLines: [],
+          status: "extracted",
+          items: [
+            makeItem({
+              id: "done-deferred-new",
+              type: "deferred",
+              text: "New done deferred",
+              owner: undefined,
+              status: "done",
+              firstSeenMeetingId: "m-2",
+            }),
+            makeItem({
+              id: "done-decision",
+              type: "decision",
+              text: "Decided something",
+              status: "done",
+              firstSeenMeetingId: "m-2",
+            }),
+          ],
+        },
+      ],
+    };
+
+    const completed = buildCompleted(series);
+    expect(completed).toHaveLength(2);
+    expect(completed[0].id).toBe("done-deferred-new");
+    expect(completed[0].owner).toBeNull();
+    expect(completed[1].id).toBe("done-action-old");
+    expect(completed[1].owner).toBe("Alice");
   });
 });

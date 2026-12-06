@@ -43,6 +43,17 @@ export interface AgendaEntry {
   flags: ItemFlag[];
 }
 
+export interface CompletedEntry {
+  id: string;
+  meetingId: string;
+  meetingTitle: string;
+  meetingDate: string;
+  type: "action" | "deferred";
+  text: string;
+  owner: string | null;
+  dueDate: string | null;
+}
+
 export type CarryError = {
   code: "ITEM_NOT_FOUND";
   message: string;
@@ -258,4 +269,32 @@ export function setItemStatus(
 
 export function markDone(series: Series, itemId: string): CarryResult<Series> {
   return setItemStatus(series, itemId, "done");
+}
+
+export function buildCompleted(series: Series): CompletedEntry[] {
+  const entries: CompletedEntry[] = [];
+
+  for (const meeting of series.meetings) {
+    for (const item of meeting.items) {
+      if (
+        item.status !== "done" ||
+        (item.type !== "action" && item.type !== "deferred")
+      ) {
+        continue;
+      }
+
+      entries.push({
+        id: item.id,
+        meetingId: meeting.id,
+        meetingTitle: meeting.title,
+        meetingDate: meeting.date,
+        type: item.type,
+        text: item.text,
+        owner: item.owner ?? null,
+        dueDate: item.dueDate ?? null,
+      });
+    }
+  }
+
+  return entries.sort((a, b) => b.meetingDate.localeCompare(a.meetingDate));
 }

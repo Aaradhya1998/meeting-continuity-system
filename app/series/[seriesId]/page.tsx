@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AddMeetingForm } from "@/components/AddMeetingForm";
+import { buildCompleted } from "@/lib/carry";
 import { isValidId } from "@/lib/ids";
 import { getSeries } from "@/lib/store";
 
@@ -30,6 +31,7 @@ async function SeriesDetail({
   }
 
   const series = result.value;
+  const completed = buildCompleted(series);
 
   return (
     <div className="space-y-8">
@@ -93,6 +95,50 @@ async function SeriesDetail({
                     {meeting.transcriptLines.length === 1 ? "line" : "lines"}
                   </span>
                 </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="completed-heading" className="space-y-3">
+        <h2
+          id="completed-heading"
+          className="text-lg font-semibold text-[#4A3028]"
+        >
+          Completed
+        </h2>
+        {completed.length === 0 ? (
+          <p className="rounded-md border border-[#967060]/50 bg-[#F3FAFF] p-6 text-[15px] text-[#4A3028]">
+            Nothing completed yet.
+          </p>
+        ) : (
+          <ul className="divide-y divide-[#967060]/30 rounded-md border border-[#967060]/60 bg-[#F3FAFF]">
+            {completed.map((entry) => (
+              <li key={entry.id} className="space-y-1.5 px-5 py-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-[#967060]">
+                      {entry.type === "action" ? "Action" : "Deferred"}
+                    </span>
+                    <p className="text-[15px] text-[#967060] line-through">
+                      {entry.text}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#426B8F]">
+                    <span aria-hidden="true">✓</span>
+                    <span>Done</span>
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[#967060]">
+                  <span>{entry.owner ? `Owner: ${entry.owner}` : "No owner"}</span>
+                  <Link
+                    href={`/series/${series.id}/meetings/${entry.meetingId}`}
+                    className="text-[#426B8F] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF]"
+                  >
+                    From: {entry.meetingTitle}
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>
