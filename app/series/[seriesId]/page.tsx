@@ -48,51 +48,56 @@ async function SeriesDetail({
   const closures = closuresResult.ok ? closuresResult.value : [];
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-4 border-b border-mocha/30 pb-6">
-        <Breadcrumbs
-          items={[
-            { label: "Series", href: "/" },
-            { label: series.name },
-          ]}
-        />
-        <h1 className="text-2xl font-semibold text-cocoa">{series.name}</h1>
-        {accessDetails &&
-          accessDetails.directRole === null &&
-          accessDetails.viaTeamNames.length > 0 && (
-            <p className="text-sm text-cocoa/80">
-              Access via {accessDetails.viaTeamNames[0]} team ({role})
-            </p>
-          )}
+    <div>
+      <div className="w-full bg-gradient-to-b from-sky to-cloud text-cocoa">
+        <div className="mx-auto max-w-5xl space-y-4 px-4 py-8 sm:px-6">
+          <Breadcrumbs
+            items={[
+              { label: "Series", href: "/" },
+              { label: series.name },
+            ]}
+            tone="sky"
+          />
+          <h1 className="text-3xl font-bold text-cocoa">{series.name}</h1>
+          {accessDetails &&
+            accessDetails.directRole === null &&
+            accessDetails.viaTeamNames.length > 0 && (
+              <p className="text-sm text-cocoa/90">
+                Access via {accessDetails.viaTeamNames[0]} team ({role})
+              </p>
+            )}
 
-        <nav
-          aria-label="Series sections"
-          className="flex flex-wrap items-center gap-2"
-        >
-          <span className="rounded-md bg-denim px-3.5 py-1.5 text-sm font-medium text-cloud">
-            Meetings
-          </span>
-          <Link
-            href={`/series/${series.id}/agenda`}
-            className="rounded-md border border-mocha/60 bg-surface px-3.5 py-1.5 text-sm font-medium text-cocoa transition duration-150 ease-out hover:-translate-y-px hover:bg-cloud active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-cloud motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+          <nav
+            aria-label="Series sections"
+            className="flex flex-wrap items-center gap-2"
           >
-            Carried agenda
-          </Link>
-          <Link
-            href={`/series/${series.id}/brief`}
-            className="rounded-md border border-mocha/60 bg-surface px-3.5 py-1.5 text-sm font-medium text-cocoa transition duration-150 ease-out hover:-translate-y-px hover:bg-cloud active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-cloud motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
-          >
-            Brief
-          </Link>
-        </nav>
+            <span className="rounded-md bg-denim px-3.5 py-1.5 text-sm font-medium text-cloud">
+              Meetings
+            </span>
+            <Link
+              href={`/series/${series.id}/agenda`}
+              className="rounded-md border border-mocha/60 bg-surface px-3.5 py-1.5 text-sm font-medium text-cocoa transition duration-150 ease-out hover:-translate-y-px hover:bg-cloud active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cocoa focus-visible:ring-offset-2 focus-visible:ring-offset-sky motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+            >
+              Carried agenda
+            </Link>
+            <Link
+              href={`/series/${series.id}/brief`}
+              className="rounded-md border border-mocha/60 bg-surface px-3.5 py-1.5 text-sm font-medium text-cocoa transition duration-150 ease-out hover:-translate-y-px hover:bg-cloud active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cocoa focus-visible:ring-offset-2 focus-visible:ring-offset-sky motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+            >
+              Brief
+            </Link>
+          </nav>
+        </div>
       </div>
+
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
 
       <CatchMeUp seriesId={series.id} />
 
       {can(role, "create_meeting") && (
         <section
           aria-labelledby="add-meeting-heading"
-          className="rounded-lg border border-mocha/40 bg-surface p-5 space-y-3"
+          className="rounded-xl border border-mocha/40 bg-surface p-6 space-y-3"
         >
           <h2
             id="add-meeting-heading"
@@ -116,8 +121,8 @@ async function SeriesDetail({
           Meetings
         </h2>
         {series.meetings.length === 0 ? (
-          <p className="rounded-lg border border-mocha/40 bg-surface p-6 text-[15px] text-cocoa">
-            No meetings yet. Add your first meeting above.
+          <p className="rounded-xl border border-dashed border-mocha bg-cloud p-6 text-[15px] text-cocoa">
+            No meetings yet. Add your first meeting above to paste a transcript.
           </p>
         ) : (
           <ul className="space-y-2.5">
@@ -151,8 +156,8 @@ async function SeriesDetail({
           Completed
         </h2>
         {completed.length === 0 ? (
-          <p className="rounded-lg border border-mocha/40 bg-surface p-6 text-[15px] text-cocoa">
-            Nothing completed yet.
+          <p className="rounded-xl border border-dashed border-mocha bg-cloud p-6 text-[15px] text-cocoa">
+            Nothing completed yet. Open actions marked done will appear here.
           </p>
         ) : (
           <ul className="space-y-2.5">
@@ -203,6 +208,7 @@ async function SeriesDetail({
         availableTeams={teams.map((t) => ({ id: t.id, name: t.name }))}
         canLink={can(role, "link_team")}
       />
+      </div>
     </div>
   );
 }
@@ -211,9 +217,13 @@ export default function SeriesPage(context: {
   params: Promise<{ seriesId: string }>;
 }) {
   return (
-    <main className="mx-auto max-w-[960px] px-4 py-8 sm:px-6">
+    <main>
       <Suspense
-        fallback={<p className="text-[15px] text-cocoa/80">Loading series…</p>}
+        fallback={
+          <p className="mx-auto max-w-5xl px-4 py-8 text-[15px] text-cocoa/80 sm:px-6">
+            Loading series…
+          </p>
+        }
       >
         <SeriesDetail paramsPromise={context.params} />
       </Suspense>

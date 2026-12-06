@@ -66,7 +66,7 @@ export default function MeetingPage(context: {
   params: Promise<{ seriesId: string; meetingId: string }>;
 }) {
   return (
-    <main className="mx-auto max-w-[960px] px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <Suspense
         fallback={
           <p className="text-[15px] text-cocoa/80">Loading meeting…</p>

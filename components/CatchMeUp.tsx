@@ -53,7 +53,10 @@ export function CatchMeUp({ seriesId }: { seriesId: string }) {
   const paragraphs = briefing ? briefing.split(/\n\n+/).filter(Boolean) : [];
 
   return (
-    <div className="space-y-4">
+    <section
+      aria-label="Catch me up"
+      className="space-y-4 rounded-lg border border-mocha/40 bg-cocoa p-5 text-cloud"
+    >
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
@@ -62,6 +65,7 @@ export function CatchMeUp({ seriesId }: { seriesId: string }) {
           loadingLabel="Writing…"
           disabled={isLoading}
           onClick={() => fetchBriefing("deterministic")}
+          className="focus-visible:!ring-offset-cocoa"
         >
           Catch me up
         </Button>
@@ -74,6 +78,7 @@ export function CatchMeUp({ seriesId }: { seriesId: string }) {
             loadingLabel="Writing…"
             disabled={isLoading}
             onClick={() => fetchBriefing("ai")}
+            className="focus-visible:!ring-offset-cocoa"
           >
             Write with AI
           </Button>
@@ -81,15 +86,15 @@ export function CatchMeUp({ seriesId }: { seriesId: string }) {
       </div>
 
       {open && (
-        <div className="space-y-3 rounded-lg border border-mocha/40 bg-surface p-5">
+        <div className="space-y-3 border-t border-mocha/40 pt-4">
           {error && (
-            <p role="alert" className="text-sm text-overdue">
+            <p role="alert" className="text-sm text-sky">
               {error}
             </p>
           )}
 
           {isLoading && !briefing && (
-            <p className="text-[15px] text-cocoa/80">Writing…</p>
+            <p className="text-[15px] text-cloud/90">Writing…</p>
           )}
 
           {paragraphs.length > 0 && (
@@ -97,7 +102,7 @@ export function CatchMeUp({ seriesId }: { seriesId: string }) {
               {paragraphs.map((para, index) => (
                 <p
                   key={index}
-                  className="text-[15px] leading-relaxed text-cocoa"
+                  className="break-words text-[15px] leading-relaxed text-cloud"
                 >
                   {para}
                 </p>
@@ -106,14 +111,14 @@ export function CatchMeUp({ seriesId }: { seriesId: string }) {
           )}
 
           {source && (
-            <div className="space-y-1 border-t border-mocha/20 pt-3 text-xs text-cocoa/80">
+            <div className="space-y-1 border-t border-mocha/40 pt-3 text-xs text-cloud/90">
               <p>
                 {source === "ai"
                   ? "Written by Gemini"
                   : "Built from the series record"}
               </p>
               {fallbackReason && (
-                <p className="text-cocoa">
+                <p className="text-cloud">
                   AI version unavailable, showing the standard briefing.
                 </p>
               )}
@@ -121,6 +126,6 @@ export function CatchMeUp({ seriesId }: { seriesId: string }) {
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

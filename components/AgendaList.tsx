@@ -94,8 +94,8 @@ export function AgendaList({
 
   if (initialEntries.length === 0) {
     return (
-      <p className="rounded-lg border border-mocha/40 bg-surface p-6 text-[15px] text-cocoa">
-        Nothing carried forward yet.
+      <p className="rounded-xl border border-dashed border-mocha bg-cloud p-6 text-[15px] text-cocoa">
+        Nothing carried forward yet. Open actions and deferred items will appear here.
       </p>
     );
   }
@@ -112,19 +112,27 @@ export function AgendaList({
         {initialEntries.map((entry) => {
           const isDone = Boolean(doneIds[entry.id]);
           const isSaving = savingId === entry.id;
+          const isCarried = entry.flags.includes("carried");
+          const isAction = entry.type === "action";
 
           return (
             <li
               key={entry.id}
-              className="space-y-2.5 rounded-lg border border-mocha/40 bg-surface p-5"
+              className={`space-y-2.5 rounded-lg border border-mocha/40 border-l-4 ${
+                isAction ? "border-l-denim" : "border-l-mocha"
+              } ${isCarried ? "bg-sky/20" : "bg-surface"} p-5`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <span className="block text-xs font-semibold uppercase tracking-wide text-mocha">
-                    {entry.type === "action" ? "Action" : "Deferred"}
+                  <span
+                    className={`block text-xs font-semibold uppercase tracking-wide ${
+                      isAction ? "text-denim" : "text-mocha"
+                    }`}
+                  >
+                    {isAction ? "Action" : "Deferred"}
                   </span>
                   <p
-                    className={`text-[15px] ${
+                    className={`break-words text-[15px] ${
                       isDone ? "text-cocoa/70 line-through" : "text-cocoa"
                     }`}
                   >

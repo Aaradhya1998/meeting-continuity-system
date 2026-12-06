@@ -41,33 +41,26 @@ export function CreateSeriesForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <div>
-        <label
-          htmlFor="series-name"
-          className="block text-sm font-medium text-[#4A3028]"
-        >
-          Series name
-        </label>
-        <div className="mt-1.5 flex flex-col gap-3 sm:flex-row">
-          <input
-            id="series-name"
-            name="name"
-            type="text"
-            required
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Product Weekly"
-            className="flex-1 rounded-md border border-mocha bg-surface px-3 py-2 text-[15px] text-cocoa placeholder:text-mocha focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-          />
-          <Button type="submit" loading={loading} loadingLabel="Creating…">
-            Create series
-          </Button>
-        </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <input
+          id="series-name"
+          name="name"
+          type="text"
+          aria-label="Series name"
+          required
+          maxLength={120}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g. Product Weekly"
+          className="min-w-0 flex-1 rounded-md border border-mocha bg-surface px-3 py-2 text-[15px] text-cocoa placeholder:text-mocha focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        />
+        <Button type="submit" loading={loading} loadingLabel="Creating…">
+          Create series
+        </Button>
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-[#B91C1C]">
+        <p role="alert" className="text-sm text-cocoa">
           {error}
         </p>
       )}

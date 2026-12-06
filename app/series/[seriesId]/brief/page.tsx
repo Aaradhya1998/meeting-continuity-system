@@ -50,19 +50,20 @@ async function BriefDetail({
 
   return (
     <div className="space-y-8">
-      <div className="space-y-4 border-b border-mocha/30 pb-6">
+      <div className="space-y-4 rounded-lg border border-mocha/40 bg-cocoa p-5 text-cloud">
         <Breadcrumbs
           items={[
             { label: "Series", href: "/" },
             { label: series.name, href: `/series/${series.id}` },
             { label: "Pre-meeting brief" },
           ]}
+          tone="dark"
         />
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold text-cocoa">
+          <h1 className="text-2xl font-semibold text-cloud">
             Pre-meeting brief
           </h1>
-          <p className="text-sm text-cocoa/80">
+          <p className="text-sm text-cloud/90">
             {brief.asOfDate
               ? asOfOverride
                 ? `As of ${brief.asOfDate} (set by you)`
@@ -74,12 +75,12 @@ async function BriefDetail({
         <form
           method="GET"
           action={`/series/${series.id}/brief`}
-          className="flex flex-wrap items-end gap-3 rounded-lg border border-mocha/40 bg-surface p-4"
+          className="flex flex-wrap items-end gap-3 pt-1"
         >
           <div>
             <label
               htmlFor="as-of-date"
-              className="block text-xs font-medium text-cocoa"
+              className="block text-xs font-medium text-cloud"
             >
               As-of date
             </label>
@@ -89,16 +90,20 @@ async function BriefDetail({
               type="date"
               required
               defaultValue={brief.asOfDate ?? ""}
-              className="mt-1 rounded-md border border-mocha bg-surface px-3 py-1.5 text-sm text-cocoa focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="mt-1 rounded-md border border-mocha bg-surface px-3 py-1.5 text-sm text-cocoa focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-cocoa"
             />
           </div>
-          <Button type="submit" variant="secondary">
+          <Button
+            type="submit"
+            variant="secondary"
+            className="focus-visible:!ring-offset-cocoa"
+          >
             Update
           </Button>
           {asOfOverride && (
             <Link
               href={`/series/${series.id}/brief`}
-              className="inline-block py-2 text-sm font-medium text-denim hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="inline-block py-2 text-sm font-medium text-cloud underline hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-cocoa"
             >
               Use latest meeting
             </Link>
@@ -310,7 +315,7 @@ export default function BriefPage(context: {
   searchParams: Promise<{ asOf?: string | string[] }>;
 }) {
   return (
-    <main className="mx-auto max-w-[960px] px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <Suspense
         fallback={<p className="text-[15px] text-cocoa/80">Loading brief…</p>}
       >

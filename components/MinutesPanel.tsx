@@ -27,6 +27,13 @@ const TYPE_LABELS: Record<ItemType, string> = {
   deferred: "Deferred",
 };
 
+const TYPE_STYLES: Record<ItemType, { border: string; text: string }> = {
+  decision: { border: "border-l-denim", text: "text-denim" },
+  action: { border: "border-l-denim", text: "text-denim" },
+  deferred: { border: "border-l-mocha", text: "text-mocha" },
+  dissent: { border: "border-l-cocoa", text: "text-cocoa" },
+};
+
 function formatSourceRange(sourceLines: number[]): {
   shortLabel: string;
   ariaLabel: string;
@@ -101,7 +108,7 @@ export function MinutesPanel({
       </div>
 
       {!hasTranscript && (
-        <p className="rounded-lg border border-mocha/40 bg-surface p-5 text-[15px] text-cocoa">
+        <p className="rounded-xl border border-dashed border-mocha bg-cloud p-6 text-[15px] text-cocoa">
           Save a transcript before extracting minutes.
         </p>
       )}
@@ -144,22 +151,23 @@ export function MinutesPanel({
                 <ul className="space-y-2.5">
                   {group.map((item) => {
                     const source = formatSourceRange(item.sourceLines);
-                    const typeColorClass =
-                      item.type === "decision" ? "text-denim" : "text-mocha";
+                    const typeStyle = TYPE_STYLES[item.type];
 
                     return (
                       <li
                         key={item.id}
-                        className="space-y-2 rounded-lg border border-mocha/40 bg-surface p-4"
+                        className={`space-y-2 rounded-lg border border-mocha/40 border-l-4 ${typeStyle.border} bg-surface p-4`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0 flex-1 space-y-1">
                             <span
-                              className={`block text-xs font-semibold uppercase tracking-wide ${typeColorClass}`}
+                              className={`block text-xs font-semibold uppercase tracking-wide ${typeStyle.text}`}
                             >
                               {TYPE_LABELS[item.type]}
                             </span>
-                            <p className="text-[15px] text-cocoa">{item.text}</p>
+                            <p className="break-words text-[15px] text-cocoa">
+                              {item.text}
+                            </p>
                           </div>
                           <Button
                             type="button"
