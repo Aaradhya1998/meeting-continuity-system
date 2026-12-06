@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { similarity } from "./carry";
 import {
   ItemTypeSchema,
   type Item,
@@ -220,7 +221,7 @@ export function verifyItems(
   }
   const maxLine = numberedLines.length;
 
-  return items.map((item) => {
+  const verified = items.map((item) => {
     const inRangeLines = item.sourceLines.filter(
       (lineNum) =>
         Number.isInteger(lineNum) &&
@@ -230,7 +231,7 @@ export function verifyItems(
     );
 
     if (inRangeLines.length === 0) {
-      return { ...item, dueDate: null, linkStatus: "unverified" };
+      return { ...item, dueDate: null, linkStatus: "unverified" as const };
     }
 
     const citedTexts = inRangeLines.map((lineNum) => lineMap.get(lineNum)!);
@@ -251,7 +252,7 @@ export function verifyItems(
         ...item,
         sourceLines: inRangeLines,
         dueDate: verifiedDueDate,
-        linkStatus: "unverified",
+        linkStatus: "unverified" as const,
       };
     }
 
@@ -277,6 +278,65 @@ export function verifyItems(
       linkStatus,
     };
   });
+
+  return dedupeWithinMeeting(verified);
+}
+
+function sameOwner(a: string | null, b: string | null): boolean {
+  const normA = a?.trim().toLowerCase() || null;
+  const normB = b?.trim().toLowerCase() || null;
+  return normA === normB;
+}
+
+export function dedupeWithinMeeting<
+  T extends Pick<
+    VerifiedExtractedItem,
+    "type" | "text" | "owner" | "sourceLines"
+  >
+>(items: T[]): T[] {
+  const result: T[] = [];
+
+  for (const item of items) {
+    if (item.type !== "action" && item.type !== "deferred") {
+      result.push(item);
+      continue;
+    }
+
+    const matchIndex = result.findIndex(
+      (existing) =>
+        existing.type === item.type &&
+        sameOwner(existing.owner, item.owner) &&
+        similarity(existing.text, item.text) >= 0.6
+    );
+
+    if (matchIndex < 0) {
+      result.push({
+        ...item,
+        sourceLines: Array.from(new Set(item.sourceLines)).sort(
+          (a, b) => a - b
+        ),
+      });
+      continue;
+    }
+
+    const existing = result[matchIndex];
+    const mergedLines = Array.from(
+      new Set([...existing.sourceLines, ...item.sourceLines])
+    ).sort((a, b) => a - b);
+
+    const keepNew =
+      item.sourceLines.length > existing.sourceLines.length ||
+      (item.sourceLines.length === existing.sourceLines.length &&
+        item.text.length > existing.text.length);
+
+    const winner = keepNew ? item : existing;
+    result[matchIndex] = {
+      ...winner,
+      sourceLines: mergedLines,
+    };
+  }
+
+  return result;
 }
 
 const ACTION_VERBS = new Set([

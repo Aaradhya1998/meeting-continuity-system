@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   applyFlags,
   buildPrompt,
+  dedupeWithinMeeting,
   parseModelOutput,
   verifyItems,
   type RawExtractedItem,
+  type VerifiedExtractedItem,
 } from "../lib/extract";
 import type { TranscriptLine } from "../lib/schema";
 
@@ -421,5 +423,90 @@ describe("applyFlags", () => {
     });
 
     expect(flagged.flags).not.toContain("no_due_date");
+  });
+});
+
+describe("dedupeWithinMeeting", () => {
+  function makeVerified(
+    overrides: Partial<VerifiedExtractedItem> & { id?: string } = {}
+  ): VerifiedExtractedItem & { id?: string } {
+    return {
+      type: "action",
+      text: "Sam will check the retention job and report by November 12th",
+      owner: "Sam",
+      dueDate: null,
+      sourceLines: [8],
+      linkStatus: "verified",
+      ...overrides,
+    };
+  }
+
+  it("collapses two Sam retention-check actions in one meeting and merges sourceLines", () => {
+    const first = makeVerified({
+      id: "keep-short",
+      text: "Sam will check the retention job",
+      sourceLines: [7],
+    });
+    const second = makeVerified({
+      id: "keep-long",
+      text: "Sam will check the retention job and report by November 12th",
+      sourceLines: [8],
+    });
+
+    const deduped = dedupeWithinMeeting([first, second]);
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0].id).toBe("keep-long");
+    expect(deduped[0].sourceLines).toEqual([7, 8]);
+  });
+
+  it("collapses two unowned similar actions into one", () => {
+    const a = makeVerified({
+      owner: null,
+      text: "Update the onboarding documentation for engineers",
+      sourceLines: [24],
+    });
+    const b = makeVerified({
+      owner: null,
+      text: "Update the onboarding documentation",
+      sourceLines: [25, 26],
+    });
+
+    const deduped = dedupeWithinMeeting([a, b]);
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0].sourceLines).toEqual([24, 25, 26]);
+  });
+
+  it("does not collapse actions with different owners", () => {
+    const sam = makeVerified({
+      owner: "Sam",
+      text: "Update the onboarding documentation",
+      sourceLines: [5],
+    });
+    const ravi = makeVerified({
+      owner: "Ravi",
+      text: "Update the onboarding documentation",
+      sourceLines: [6],
+    });
+
+    const deduped = dedupeWithinMeeting([sam, ravi]);
+    expect(deduped).toHaveLength(2);
+  });
+
+  it("does not collapse a decision and an action with the same text", () => {
+    const decision = makeVerified({
+      type: "decision",
+      owner: null,
+      text: "Update the onboarding documentation",
+      sourceLines: [10],
+    });
+    const action = makeVerified({
+      type: "action",
+      owner: null,
+      text: "Update the onboarding documentation",
+      sourceLines: [11],
+    });
+
+    const deduped = dedupeWithinMeeting([decision, action]);
+    expect(deduped).toHaveLength(2);
   });
 });
