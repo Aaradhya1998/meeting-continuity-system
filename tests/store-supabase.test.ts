@@ -169,28 +169,28 @@ describe("store-supabase", () => {
       ],
     };
 
-    const mockClient = {
-      from: (table: string) => {
-        const result = { data: tableData[table] ?? [], error: null };
-        const builder = {
-          select: () => builder,
-          eq: () => builder,
-          in: () => builder,
-          order: () => Promise.resolve(result),
-          maybeSingle: () => Promise.resolve(result),
-          then: (resolve: (val: typeof result) => unknown) =>
-            Promise.resolve(result).then(resolve),
-        };
-        return builder;
-      },
-    };
+    const fromSpy = vi.fn((table: string) => {
+      const result = { data: tableData[table] ?? [], error: null };
+      const builder = {
+        select: () => builder,
+        eq: () => builder,
+        in: () => builder,
+        order: () => Promise.resolve(result),
+        maybeSingle: () => Promise.resolve(result),
+        then: (resolve: (val: typeof result) => unknown) =>
+          Promise.resolve(result).then(resolve),
+      };
+      return builder;
+    });
     mockedCreateClient.mockReturnValue(
-      mockClient as unknown as ReturnType<typeof createClient>
+      { from: fromSpy } as unknown as ReturnType<typeof createClient>
     );
 
     const res = await supabaseStore.getSeries("s-1");
     expect(res.ok).toBe(true);
     if (!res.ok) return;
+
+    expect(fromSpy).toHaveBeenCalledTimes(5);
 
     expect(res.value.name).toBe("Product Weekly");
     expect(res.value.meetings).toHaveLength(1);
@@ -260,45 +260,43 @@ describe("store-supabase", () => {
       series_team_links: [],
     };
 
-    const mockClient = {
-      from: (table: string) => {
-        const readResult = { data: existingRows[table] ?? [], error: null };
-        const writeOk = Promise.resolve({ error: null });
-        let pendingDelete = false;
-        const builder = {
-          select: () => builder,
-          eq: () => builder,
-          in: (_col: string, vals: unknown[]) => {
-            if (pendingDelete) {
-              deletes[table] = [...(deletes[table] ?? []), ...vals];
-              return writeOk;
-            }
-            return builder;
-          },
-          order: () => Promise.resolve(readResult),
-          maybeSingle: () => Promise.resolve(readResult),
-          upsert: (rows: unknown) => {
-            const list = Array.isArray(rows) ? rows : [rows];
-            upserts[table] = [...(upserts[table] ?? []), ...list];
+    const fromSpy = vi.fn((table: string) => {
+      const readResult = { data: existingRows[table] ?? [], error: null };
+      const writeOk = Promise.resolve({ error: null });
+      let pendingDelete = false;
+      const builder = {
+        select: () => builder,
+        eq: () => builder,
+        in: (_col: string, vals: unknown[]) => {
+          if (pendingDelete) {
+            deletes[table] = [...(deletes[table] ?? []), ...vals];
             return writeOk;
-          },
-          delete: () => {
-            pendingDelete = true;
-            return builder;
-          },
-          insert: (rows: unknown) => {
-            const list = Array.isArray(rows) ? rows : [rows];
-            upserts[table] = [...(upserts[table] ?? []), ...list];
-            return writeOk;
-          },
-          then: (resolve: (val: typeof readResult) => unknown) =>
-            Promise.resolve(readResult).then(resolve),
-        };
-        return builder;
-      },
-    };
+          }
+          return builder;
+        },
+        order: () => Promise.resolve(readResult),
+        maybeSingle: () => Promise.resolve(readResult),
+        upsert: (rows: unknown) => {
+          const list = Array.isArray(rows) ? rows : [rows];
+          upserts[table] = [...(upserts[table] ?? []), ...list];
+          return writeOk;
+        },
+        delete: () => {
+          pendingDelete = true;
+          return builder;
+        },
+        insert: (rows: unknown) => {
+          const list = Array.isArray(rows) ? rows : [rows];
+          upserts[table] = [...(upserts[table] ?? []), ...list];
+          return writeOk;
+        },
+        then: (resolve: (val: typeof readResult) => unknown) =>
+          Promise.resolve(readResult).then(resolve),
+      };
+      return builder;
+    });
     mockedCreateClient.mockReturnValue(
-      mockClient as unknown as ReturnType<typeof createClient>
+      { from: fromSpy } as unknown as ReturnType<typeof createClient>
     );
 
     const saved = await supabaseStore.saveSeries({
@@ -346,5 +344,84 @@ describe("store-supabase", () => {
     expect(deletes.items).toEqual(["item-removed"]);
     expect(upserts.items).toHaveLength(1);
     expect((upserts.items[0] as { id: string }).id).toBe("item-new");
+    // 5 reads in loadSeriesRows + 2 batched writes (items delete + items upsert).
+    expect(fromSpy).toHaveBeenCalledTimes(7);
+  });
+
+  it("listSeries, listTeams, and getTeam batch queries without N+1 loops", async () => {
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+
+    const tableData: Record<string, unknown> = {
+      series: [
+        { id: "s-1", name: "Series 1" },
+        { id: "s-2", name: "Series 2" },
+      ],
+      meetings: [
+        {
+          id: "m-1",
+          series_id: "s-1",
+          title: "M1",
+          date: "2026-11-05",
+          status: "extracted",
+          transcript_lines: [],
+        },
+        {
+          id: "m-2",
+          series_id: "s-2",
+          title: "M2",
+          date: "2026-11-12",
+          status: "not_extracted",
+          transcript_lines: [],
+        },
+      ],
+      items: [],
+      series_members: [],
+      series_team_links: [],
+      teams: [{ id: "t-1", name: "Tech" }],
+      team_members: [
+        { team_id: "t-1", email: "alice@example.com", role: "organizer" },
+      ],
+    };
+
+    const fromSpy = vi.fn((table: string) => {
+      const result = {
+        data:
+          table === "teams" && isSingleTeam
+            ? { id: "t-1", name: "Tech" }
+            : (tableData[table] ?? []),
+        error: null,
+      };
+      const builder = {
+        select: () => builder,
+        eq: () => builder,
+        in: () => builder,
+        order: () => Promise.resolve(result),
+        maybeSingle: () => Promise.resolve(result),
+        then: (resolve: (val: typeof result) => unknown) =>
+          Promise.resolve(result).then(resolve),
+      };
+      return builder;
+    });
+    let isSingleTeam = false;
+
+    mockedCreateClient.mockReturnValue(
+      { from: fromSpy } as unknown as ReturnType<typeof createClient>
+    );
+
+    const seriesRes = await supabaseStore.listSeries();
+    expect(seriesRes.ok).toBe(true);
+    expect(fromSpy).toHaveBeenCalledTimes(5);
+
+    fromSpy.mockClear();
+    const teamsRes = await supabaseStore.listTeams();
+    expect(teamsRes.ok).toBe(true);
+    expect(fromSpy).toHaveBeenCalledTimes(2);
+
+    fromSpy.mockClear();
+    isSingleTeam = true;
+    const teamRes = await supabaseStore.getTeam("t-1");
+    expect(teamRes.ok).toBe(true);
+    expect(fromSpy).toHaveBeenCalledTimes(2);
   });
 });
