@@ -33,17 +33,31 @@ describe("proxy", () => {
     expect(mockedCreateServerClient).not.toHaveBeenCalled();
   });
 
-  it("redirects unauthenticated page requests to /login", async () => {
-    mockedCreateServerClient.mockReturnValue({
+  it("redirects unauthenticated series page requests to /login and passes signed-in requests through", async () => {
+    mockedCreateServerClient.mockReturnValueOnce({
       auth: {
         getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
       },
     } as unknown as ReturnType<typeof createServerClient>);
 
-    const req = new NextRequest("http://localhost:3000/");
-    const res = await proxy(req);
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost:3000/login");
+    const unauthReq = new NextRequest("http://localhost:3000/series/s-1");
+    const unauthRes = await proxy(unauthReq);
+    expect(unauthRes.status).toBe(307);
+    expect(unauthRes.headers.get("location")).toBe(
+      "http://localhost:3000/login"
+    );
+
+    mockedCreateServerClient.mockReturnValueOnce({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "user-1" } },
+        }),
+      },
+    } as unknown as ReturnType<typeof createServerClient>);
+
+    const authReq = new NextRequest("http://localhost:3000/series/s-1");
+    const authRes = await proxy(authReq);
+    expect(authRes.status).toBe(200);
   });
 
   it("refreshes session cookies onto the response for authenticated users", async () => {

@@ -88,7 +88,7 @@ Each run creates new demo series (`Product Weekly (demo)` and `Tech logs (demo)`
 ## Scripts
 
 - `npm run dev`: start the Next.js development server
-- `npm test`: run Vitest unit and route tests (`18` files, `109` tests)
+- `npm test`: run Vitest unit and route tests (`18` files, `111` tests)
 - `npm run build`: production build and TypeScript check
 - `npm audit`: check dependencies
 - `.\scripts\seed-demo.ps1`: API-based demo data seeder (see [Demo seed](#demo-seed))

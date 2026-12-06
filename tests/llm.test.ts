@@ -125,4 +125,21 @@ describe("lib/llm", () => {
 
     errSpy.mockRestore();
   });
+
+  it("extractJson returns clean error when GROQ_API_KEY is missing and never logs keys", async () => {
+    delete process.env.GROQ_API_KEY;
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await extractJson("prompt");
+    expect(res).toEqual({
+      ok: false,
+      error: "Extraction service is not configured.",
+    });
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(errSpy).toHaveBeenCalledWith("[extract] groq_unknown_error");
+    const logged = errSpy.mock.calls.flat().join(" ");
+    expect(logged).not.toContain("test-groq-key");
+
+    errSpy.mockRestore();
+  });
 });
