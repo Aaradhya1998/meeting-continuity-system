@@ -294,10 +294,10 @@ describe("applyFlags", () => {
     expect(dissent.flags).toEqual([]);
   });
 
-  it("omits unclear when text has at least 4 words and an action verb", () => {
+  it("omits unclear when an action has a verb even if under 4 words", () => {
     const flagged = applyFlags({
       type: "action",
-      text: "Alice will update the migration guide",
+      text: "Update onboarding doc",
       owner: "Alice",
       dueDate: "2026-12-10",
       sourceLines: [1],
@@ -305,5 +305,44 @@ describe("applyFlags", () => {
     });
 
     expect(flagged.flags).toEqual([]);
+  });
+
+  it("never marks short dissent with disagree as unclear", () => {
+    const flagged = applyFlags({
+      type: "dissent",
+      text: "Dev disagrees",
+      owner: "Dev",
+      dueDate: null,
+      sourceLines: [1],
+      linkStatus: "verified",
+    });
+
+    expect(flagged.flags).not.toContain("unclear");
+  });
+
+  it("marks short action with no verb as unclear", () => {
+    const flagged = applyFlags({
+      type: "action",
+      text: "Billing docs",
+      owner: "Alice",
+      dueDate: "2026-12-10",
+      sourceLines: [1],
+      linkStatus: "verified",
+    });
+
+    expect(flagged.flags).toContain("unclear");
+  });
+
+  it("does not add no_due_date to a decision", () => {
+    const flagged = applyFlags({
+      type: "decision",
+      text: "We agree to keep the existing sprint cadence",
+      owner: null,
+      dueDate: null,
+      sourceLines: [1],
+      linkStatus: "verified",
+    });
+
+    expect(flagged.flags).not.toContain("no_due_date");
   });
 });

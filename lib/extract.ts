@@ -264,8 +264,11 @@ export function verifyItems(
     }
 
     const overlapRatio = matchCount / significantWords.length;
+    // Dissent items are verified if at least one 4+ letter word from the item text appears in the cited line(s).
     const linkStatus: LinkStatus =
-      overlapRatio >= 0.6 ? "verified" : "unverified";
+      overlapRatio >= 0.6 || (item.type === "dissent" && matchCount >= 1)
+        ? "verified"
+        : "unverified";
 
     return { ...item, dueDate: verifiedDueDate, linkStatus };
   });
@@ -287,7 +290,40 @@ const ACTION_VERBS = new Set([
   "write",
   "share",
   "confirm",
+  "keep",
+  "revisit",
+  "let",
+  "ask",
+  "take",
+  "start",
+  "finish",
+  "call",
+  "record",
+  "add",
+  "remove",
+  "agree",
+  "disagree",
+  "support",
+  "use",
+  "build",
+  "fix",
+  "deliver",
+  "prepare",
+  "schedule",
+  "look",
+  "report",
+  "sync",
+  "follow",
+  "end",
 ]);
+
+const DISSENT_KEYWORDS = [
+  "disagree",
+  "convinced",
+  "concern",
+  "recorded",
+  "prefer",
+];
 
 export function applyFlags(item: VerifiedExtractedItem): FlaggedExtractedItem {
   const flags: ItemFlag[] = [];
@@ -300,7 +336,7 @@ export function applyFlags(item: VerifiedExtractedItem): FlaggedExtractedItem {
   }
   const words = normalizeWords(item.text);
   const hasVerb = words.some((word) => ACTION_VERBS.has(word));
-  if (words.length < 4 || !hasVerb) {
+  if ((item.type === "action" || item.type === "deferred") && !hasVerb) {
     flags.push("unclear");
   }
   if (item.linkStatus === "unverified") {
