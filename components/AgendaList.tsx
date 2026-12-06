@@ -126,7 +126,7 @@ export function AgendaList({
                 <div className="min-w-0 flex-1 space-y-1">
                   <span
                     className={`block text-xs font-semibold uppercase tracking-wide ${
-                      isAction ? "text-denim" : "text-mocha"
+                      isAction ? "text-denim" : "text-cocoa/80"
                     }`}
                   >
                     {isAction ? "Action" : "Deferred"}

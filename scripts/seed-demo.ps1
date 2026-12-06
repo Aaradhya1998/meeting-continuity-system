@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 # Edit this to the organizer account email matching your signed-in DEMO_COOKIE.
-$DEMO_ORGANIZER_EMAIL = "aaradhy.shek@gmail.com"
+$DEMO_ORGANIZER_EMAIL = "you@example.com"
 
 # Predefined demo team memberships added during seeding.
 $DEMO_TEAM_MEMBERS = @(

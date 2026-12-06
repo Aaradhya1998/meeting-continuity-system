@@ -30,7 +30,7 @@ const TYPE_LABELS: Record<ItemType, string> = {
 const TYPE_STYLES: Record<ItemType, { border: string; text: string }> = {
   decision: { border: "border-l-denim", text: "text-denim" },
   action: { border: "border-l-denim", text: "text-denim" },
-  deferred: { border: "border-l-mocha", text: "text-mocha" },
+  deferred: { border: "border-l-mocha", text: "text-cocoa/80" },
   dissent: { border: "border-l-cocoa", text: "text-cocoa" },
 };
 

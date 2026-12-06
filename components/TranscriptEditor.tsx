@@ -144,7 +144,7 @@ export function TranscriptEditor({
                     isHighlighted ? "bg-sky" : ""
                   }`}
                 >
-                  <span className="w-8 shrink-0 select-none text-right text-mocha">
+                  <span className="w-8 shrink-0 select-none text-right text-cocoa/80">
                     {entry.line}
                   </span>
                   <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">

@@ -70,12 +70,12 @@ export function ProfileMenu({
       {open && (
         <div className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-4 rounded-lg border border-mocha bg-surface p-4 text-cocoa shadow-sm">
           <div className="space-y-1">
-            <p className="text-xs font-medium text-mocha">Signed in as</p>
+            <p className="text-xs font-medium text-cocoa/80">Signed in as</p>
             <p className="break-all text-sm font-medium text-cocoa">{email}</p>
           </div>
 
           <div className="space-y-1.5 border-t border-mocha/30 pt-3">
-            <p className="text-xs font-medium text-mocha">Teams</p>
+            <p className="text-xs font-medium text-cocoa/80">Teams</p>
             {teams.length === 0 ? (
               <p className="text-sm text-cocoa/80">No teams yet.</p>
             ) : (

@@ -168,7 +168,7 @@ async function SeriesDetail({
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
-                    <span className="block text-xs font-semibold uppercase tracking-wide text-mocha">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-cocoa/80">
                       {entry.type === "action" ? "Action" : "Deferred"}
                     </span>
                     <p className="text-[15px] text-cocoa/70 line-through">

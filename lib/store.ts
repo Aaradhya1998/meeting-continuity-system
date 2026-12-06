@@ -9,14 +9,14 @@ export type {
   StoreResult,
 } from "./store-json";
 
-function useSupabase(): boolean {
+function isSupabaseBackend(): boolean {
   return process.env.STORE_BACKEND === "supabase";
 }
 
 export async function readStore(
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Store>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.readStore(baseDir)
     : jsonStore.readStore(baseDir);
 }
@@ -25,7 +25,7 @@ export async function writeStore(
   store: Store,
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Store>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.writeStore(store, baseDir)
     : jsonStore.writeStore(store, baseDir);
 }
@@ -34,7 +34,7 @@ export async function getSeries(
   id: string,
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Series>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.getSeries(id, baseDir)
     : jsonStore.getSeries(id, baseDir);
 }
@@ -43,7 +43,7 @@ export async function saveSeries(
   series: Series,
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Series>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.saveSeries(series, baseDir)
     : jsonStore.saveSeries(series, baseDir);
 }
@@ -51,7 +51,7 @@ export async function saveSeries(
 export async function listSeries(
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Series[]>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.listSeries(baseDir)
     : jsonStore.listSeries(baseDir);
 }
@@ -61,7 +61,7 @@ export async function applyReconciliationToStore(
   input: ConfirmReconcileInput,
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Series>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.applyReconciliationToStore(seriesId, input, baseDir)
     : jsonStore.applyReconciliationToStore(seriesId, input, baseDir);
 }
@@ -69,7 +69,7 @@ export async function applyReconciliationToStore(
 export async function listTeams(
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Team[]>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.listTeams(baseDir)
     : jsonStore.listTeams(baseDir);
 }
@@ -78,7 +78,7 @@ export async function getTeam(
   id: string,
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Team>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.getTeam(id, baseDir)
     : jsonStore.getTeam(id, baseDir);
 }
@@ -87,7 +87,7 @@ export async function saveTeam(
   team: Team,
   baseDir?: string
 ): Promise<jsonStore.StoreResult<Team>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.saveTeam(team, baseDir)
     : jsonStore.saveTeam(team, baseDir);
 }
@@ -96,7 +96,7 @@ export async function deleteTeam(
   id: string,
   baseDir?: string
 ): Promise<jsonStore.StoreResult<true>> {
-  return useSupabase()
+  return isSupabaseBackend()
     ? supabaseStore.deleteTeam(id, baseDir)
     : jsonStore.deleteTeam(id, baseDir);
 }

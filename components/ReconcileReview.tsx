@@ -121,7 +121,7 @@ export function ReconcileReview({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1 rounded-md border border-mocha/30 bg-cloud/50 p-3">
-                  <p className="text-xs font-medium text-mocha">
+                  <p className="text-xs font-medium text-cocoa/80">
                     Earlier decision
                   </p>
                   <p className="text-[15px] text-cocoa">{rev.earlierText}</p>
@@ -135,7 +135,7 @@ export function ReconcileReview({
                 </div>
 
                 <div className="space-y-1 rounded-md border border-mocha/30 bg-cloud/50 p-3">
-                  <p className="text-xs font-medium text-mocha">
+                  <p className="text-xs font-medium text-cocoa/80">
                     Later decision
                   </p>
                   <p className="text-[15px] text-cocoa">{rev.laterText}</p>
@@ -198,7 +198,9 @@ export function ReconcileReview({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1 rounded-md border border-mocha/30 bg-cloud/50 p-3">
-                  <p className="text-xs font-medium text-mocha">Open action</p>
+                  <p className="text-xs font-medium text-cocoa/80">
+                    Open action
+                  </p>
                   <p className="text-[15px] text-cocoa">{closure.itemText}</p>
                   <Link
                     href={`/series/${seriesId}/meetings/${closure.meetingId}#L${closure.sourceLines[0] ?? 1}`}
@@ -210,7 +212,7 @@ export function ReconcileReview({
                 </div>
 
                 <div className="space-y-1 rounded-md border border-mocha/30 bg-cloud/50 p-3">
-                  <p className="text-xs font-medium text-mocha">
+                  <p className="text-xs font-medium text-cocoa/80">
                     Reported in later meeting
                   </p>
                   <p className="text-[15px] text-cocoa">{closure.byItemText}</p>

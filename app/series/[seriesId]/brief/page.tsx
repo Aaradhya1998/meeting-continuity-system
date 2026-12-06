@@ -171,7 +171,7 @@ async function BriefDetail({
                 key={action.id}
                 className="space-y-2 rounded-lg border border-mocha/40 bg-surface p-4"
               >
-                <span className="block text-xs font-semibold uppercase tracking-wide text-mocha">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-cocoa/80">
                   Action
                 </span>
                 <p className="text-[15px] text-cocoa">{action.text}</p>
@@ -223,7 +223,7 @@ async function BriefDetail({
                 className="space-y-2 rounded-lg border border-mocha/40 bg-surface p-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-mocha">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-cocoa/80">
                     Action
                   </span>
                   <span className="text-xs font-semibold text-overdue">
@@ -272,7 +272,7 @@ async function BriefDetail({
                 key={entry.id}
                 className="space-y-2 rounded-lg border border-mocha/40 bg-surface p-4"
               >
-                <span className="block text-xs font-semibold uppercase tracking-wide text-mocha">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-cocoa/80">
                   {entry.type === "action" ? "Action" : "Deferred"}
                 </span>
                 <p className="text-[15px] text-cocoa">{entry.text}</p>

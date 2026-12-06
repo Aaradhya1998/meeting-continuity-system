@@ -19,10 +19,10 @@ const TONE_STYLES: Record<
 > = {
   light: {
     nav: "text-cocoa",
-    sep: "text-mocha",
+    sep: "text-cocoa/80",
     link: "text-denim focus-visible:ring-sky focus-visible:ring-offset-cloud",
     last: "text-cocoa",
-    rest: "text-mocha",
+    rest: "text-cocoa/80",
   },
   sky: {
     nav: "text-cocoa",
