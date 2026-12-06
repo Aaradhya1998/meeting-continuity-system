@@ -9,6 +9,9 @@ import { buildBriefingFacts } from "@/lib/briefing-facts";
 import { generateGeminiText } from "@/lib/llm";
 import { jsonError, validateIdParam } from "../../../_helpers";
 
+// 60 seconds is the Vercel Hobby plan limit and may be raised on higher plans.
+export const maxDuration = 60;
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ seriesId: string }> }

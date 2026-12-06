@@ -35,6 +35,9 @@ export interface ExtractMeetingOptions {
   baseDir?: string;
 }
 
+const EXTRACTION_DEADLINE_MS = 55_000;
+const MIN_RETRY_REMAINING_MS = 25_000;
+
 function updateMeetingInSeries(series: Series, updated: Meeting): Series {
   return {
     ...series,
@@ -65,11 +68,21 @@ function logParseFailure(attempt: number, raw: string): void {
 }
 
 async function runExtractionWithRetry(
-  prompt: string
+  prompt: string,
+  deadlineMs: number
 ): Promise<
   { ok: true; value: RawExtractedItem[] } | { ok: false; error: string }
 > {
-  const firstCall = await extractJson(prompt);
+  const firstRemainingMs = deadlineMs - Date.now();
+  if (firstRemainingMs <= 0) {
+    console.error("[extract] groq_timeout");
+    return {
+      ok: false,
+      error: "Extraction took too long. Please try again.",
+    };
+  }
+
+  const firstCall = await extractJson(prompt, firstRemainingMs);
   if (!firstCall.ok) {
     return { ok: false, error: firstCall.error };
   }
@@ -80,8 +93,13 @@ async function runExtractionWithRetry(
   }
   logParseFailure(1, firstCall.value);
 
-  // Retry once on parsing or validation failure.
-  const secondCall = await extractJson(prompt);
+  // Retry once on parsing or validation failure if enough time remains in the budget.
+  const retryRemainingMs = deadlineMs - Date.now();
+  if (retryRemainingMs < MIN_RETRY_REMAINING_MS) {
+    return { ok: false, error: firstParse.error };
+  }
+
+  const secondCall = await extractJson(prompt, retryRemainingMs);
   if (!secondCall.ok) {
     return { ok: false, error: secondCall.error };
   }
@@ -100,6 +118,7 @@ export async function extractMeeting(
   meetingId: string,
   options: ExtractMeetingOptions = {}
 ): Promise<ExtractServiceResult> {
+  const deadlineMs = Date.now() + EXTRACTION_DEADLINE_MS;
   if (!isValidId(seriesId) || !isValidId(meetingId)) {
     return {
       ok: false,
@@ -176,7 +195,7 @@ export async function extractMeeting(
   }
 
   const prompt = buildPrompt(meeting.transcriptLines);
-  const extractionResult = await runExtractionWithRetry(prompt);
+  const extractionResult = await runExtractionWithRetry(prompt, deadlineMs);
 
   if (!extractionResult.ok) {
     const failedMeeting: Meeting = {

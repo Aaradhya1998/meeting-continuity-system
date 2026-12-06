@@ -4,6 +4,9 @@ import { requireAccess } from "@/lib/auth";
 import { extractMeeting } from "@/lib/extract-service";
 import { jsonError, validateIdParam } from "../../../../../_helpers";
 
+// 60 seconds is the Vercel Hobby plan limit and may be raised on higher plans.
+export const maxDuration = 60;
+
 const ExtractBodySchema = z.object({
   force: z.boolean().optional(),
 });

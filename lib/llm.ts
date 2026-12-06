@@ -1,7 +1,7 @@
 // Check Groq's current model list before the demo.
 const GROQ_MODEL = "openai/gpt-oss-20b";
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const REQUEST_TIMEOUT_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 25_000;
 
 // Checked against Google's current model list on 2026-12-06; recheck before the demo, since Google retires models.
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -11,7 +11,10 @@ export type LlmResult =
   | { ok: true; value: string }
   | { ok: false; error: string };
 
-export async function extractJson(prompt: string): Promise<LlmResult> {
+export async function extractJson(
+  prompt: string,
+  timeoutMs: number = REQUEST_TIMEOUT_MS
+): Promise<LlmResult> {
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
     console.error("[extract] groq_unknown_error");
@@ -21,8 +24,12 @@ export async function extractJson(prompt: string): Promise<LlmResult> {
     };
   }
 
+  const effectiveTimeoutMs = Math.max(
+    1,
+    Math.min(REQUEST_TIMEOUT_MS, timeoutMs)
+  );
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
   try {
     const response = await fetch(GROQ_ENDPOINT, {
