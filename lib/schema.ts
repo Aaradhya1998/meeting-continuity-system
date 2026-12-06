@@ -22,6 +22,8 @@ export const ItemFlagSchema = z.enum([
   "no_due_date",
   "unclear",
   "unverified",
+  "carried",
+  "ambiguous_match",
 ]);
 
 export const ItemStatusSchema = z.enum(["open", "done"]);

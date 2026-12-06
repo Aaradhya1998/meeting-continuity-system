@@ -61,5 +61,11 @@ Build and verify one part before starting the next.
 | Variable | Required | Where it's used |
 |---|---|---|
 | `GROQ_API_KEY` | Yes | Server-side only, in Route Handlers |
+## Known issues (extraction)
+
+- Dissent items are sometimes flagged `unverified` because the cited line doesn't contain the exact wording of the item. Tune the overlap check or the dissent prompt in a later part.
+- Short items (under 4 words) get the `unclear` flag even when the meaning is clear. Refine the word-count rule.
+- Extraction is single-meeting only. Decisions are not yet reconciled with later reversals; that happens in the carry-forward part.
+- The model's output varies between runs. Re-running extraction on the same transcript can change item wording and counts.
 
 Never commit `.env.local`. Never expose keys to client components.

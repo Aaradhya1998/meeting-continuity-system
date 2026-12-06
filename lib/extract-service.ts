@@ -1,3 +1,4 @@
+import { applyCarryMatching } from "./carry";
 import {
   applyFlags,
   buildPrompt,
@@ -201,7 +202,11 @@ export async function extractMeeting(
     meeting.date
   );
   const flagged = verified.map(applyFlags);
-  const storedItems = toStoredItems(flagged, meeting.id);
+  const storedItems = applyCarryMatching(
+    pendingSave.value,
+    meeting.id,
+    toStoredItems(flagged, meeting.id)
+  );
 
   const extractedMeeting: Meeting = {
     ...pendingMeeting,

@@ -15,6 +15,8 @@ const FLAG_LABELS: Record<ItemFlag, string> = {
   no_due_date: "No due date",
   unclear: "Unclear",
   unverified: "Unverified",
+  carried: "Carried",
+  ambiguous_match: "Ambiguous match",
 };
 
 const TYPE_LABELS: Record<ItemType, string> = {

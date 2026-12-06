@@ -40,7 +40,15 @@ async function SeriesDetail({
         >
           ← All series
         </Link>
-        <h1 className="text-2xl font-semibold text-[#4A3028]">{series.name}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold text-[#4A3028]">{series.name}</h1>
+          <Link
+            href={`/series/${series.id}/agenda`}
+            className="inline-flex items-center justify-center rounded-md border border-[#967060] bg-[#F3FAFF] px-4 py-2 text-[15px] font-medium text-[#4A3028] transition duration-150 ease-out hover:-translate-y-px hover:bg-[#E5F3FF] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+          >
+            Carried agenda
+          </Link>
+        </div>
       </header>
 
       <section aria-labelledby="add-meeting-heading" className="space-y-3">
