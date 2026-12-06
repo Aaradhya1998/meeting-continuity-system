@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AddMeetingForm } from "@/components/AddMeetingForm";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { CatchMeUp } from "@/components/CatchMeUp";
 import { ReconcileReview } from "@/components/ReconcileReview";
 import { buildCompleted } from "@/lib/carry";
 import { isValidId } from "@/lib/ids";
@@ -72,6 +73,8 @@ async function SeriesDetail({
           </Link>
         </nav>
       </div>
+
+      <CatchMeUp seriesId={series.id} />
 
       <section
         aria-labelledby="add-meeting-heading"
