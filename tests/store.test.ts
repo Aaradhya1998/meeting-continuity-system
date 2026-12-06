@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Series, Store } from "../lib/schema";
-import { getSeries, readStore, saveSeries, writeStore } from "../lib/store";
+import { getSeries, listSeries, readStore, saveSeries, writeStore } from "../lib/store";
 
 describe("store", () => {
   let tempDir: string;
@@ -76,6 +76,9 @@ describe("store", () => {
 
     const getResult = await getSeries("ops-sync", tempDir);
     expect(getResult).toEqual({ ok: true, value: series });
+
+    const listResult = await listSeries(tempDir);
+    expect(listResult).toEqual({ ok: true, value: [series] });
   });
 
   it("rejects an invalid ID before touching any file", async () => {

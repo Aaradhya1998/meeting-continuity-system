@@ -224,3 +224,14 @@ export async function saveSeries(
 
   return { ok: true, value: parsedSeries.data };
 }
+
+export async function listSeries(
+  baseDir: string = DEFAULT_DATA_DIR
+): Promise<StoreResult<Series[]>> {
+  const storeResult = await readStore(baseDir);
+  if (!storeResult.ok) {
+    return storeResult;
+  }
+
+  return { ok: true, value: storeResult.value.series };
+}

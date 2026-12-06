@@ -40,6 +40,7 @@ export const ItemSchema = z.object({
 });
 
 export const MeetingStatusSchema = z.enum([
+  "not_extracted",
   "pending",
   "extracted",
   "extraction_failed",
