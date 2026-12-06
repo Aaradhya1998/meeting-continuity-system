@@ -1,4 +1,5 @@
 import { applyCarryMatching } from "./carry";
+import { EXTRACTION_DEADLINE_MS, MIN_RETRY_REMAINING_MS } from "./constants";
 import {
   applyFlags,
   buildPrompt,
@@ -35,9 +36,6 @@ export interface ExtractMeetingOptions {
   baseDir?: string;
   initialSeries?: Series;
 }
-
-const EXTRACTION_DEADLINE_MS = 55_000;
-const MIN_RETRY_REMAINING_MS = 25_000;
 
 function updateMeetingInSeries(series: Series, updated: Meeting): Series {
   return {

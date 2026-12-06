@@ -1,14 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAccess } from "@/lib/auth";
 import { addMeeting } from "@/lib/ingest";
+import { requireSeriesAccess } from "@/lib/route-guard";
 import { saveSeries } from "@/lib/store";
-import {
-  jsonError,
-  parseBody,
-  storeErrorResponse,
-  validateIdParam,
-} from "../../../_helpers";
+import { jsonError, parseBody, storeErrorResponse } from "../../../_helpers";
 
 const CreateMeetingBodySchema = z.object({
   title: z.string(),
@@ -20,14 +15,9 @@ export async function POST(
   context: { params: Promise<{ seriesId: string }> }
 ) {
   const { seriesId } = await context.params;
-  const idError = validateIdParam(seriesId, "series ID");
-  if (idError) {
-    return idError;
-  }
-
-  const access = await requireAccess(seriesId, "create_meeting");
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
+  const guard = await requireSeriesAccess(seriesId, "create_meeting");
+  if (!guard.ok) {
+    return guard.response;
   }
 
   const body = await parseBody(request, CreateMeetingBodySchema);
@@ -35,7 +25,7 @@ export async function POST(
     return body.response;
   }
 
-  const added = addMeeting(access.series, body.value);
+  const added = addMeeting(guard.access.series, body.value);
   if (!added.ok) {
     return jsonError(400, added.error.message);
   }

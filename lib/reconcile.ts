@@ -1,3 +1,4 @@
+import { WORD_OVERLAP_THRESHOLD } from "./constants";
 import type { Item, Meeting, Series } from "./schema";
 
 const OPPOSING_SIGNAL_REGEX =
@@ -300,7 +301,7 @@ export function findReversals(
             earlierFeatures.sigWords,
             laterFeatures.sigWords
           );
-          if (overlap < 0.6) {
+          if (overlap < WORD_OVERLAP_THRESHOLD) {
             continue;
           }
 
@@ -394,7 +395,7 @@ export function findSuggestedClosures(
           }
 
           const sim = subjectOverlapRatio(openSigWords, laterFeatures.sigWords);
-          if (sim >= 0.6) {
+          if (sim >= WORD_OVERLAP_THRESHOLD) {
             candidates.push({
               itemId: openAction.id,
               itemText: openAction.text,

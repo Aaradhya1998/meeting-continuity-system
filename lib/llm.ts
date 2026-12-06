@@ -1,11 +1,38 @@
+import { z } from "zod";
+import { GEMINI_TIMEOUT_MS, GROQ_TIMEOUT_MS } from "./constants";
+
 // Check Groq's current model list before the demo.
 const GROQ_MODEL = "openai/gpt-oss-20b";
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const REQUEST_TIMEOUT_MS = 25_000;
 
 // Checked against Google's current model list on 2026-12-06; recheck before the demo, since Google retires models.
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
-const GEMINI_TIMEOUT_MS = 30_000;
+
+const GroqResponseSchema = z.object({
+  choices: z
+    .array(
+      z.object({
+        message: z.object({ content: z.unknown().optional() }).optional(),
+      })
+    )
+    .optional(),
+});
+
+const GeminiResponseSchema = z.object({
+  candidates: z
+    .array(
+      z.object({
+        content: z
+          .object({
+            parts: z
+              .array(z.object({ text: z.unknown().optional() }))
+              .optional(),
+          })
+          .optional(),
+      })
+    )
+    .optional(),
+});
 
 export type LlmResult =
   | { ok: true; value: string }
@@ -13,7 +40,7 @@ export type LlmResult =
 
 export async function extractJson(
   prompt: string,
-  timeoutMs: number = REQUEST_TIMEOUT_MS
+  timeoutMs: number = GROQ_TIMEOUT_MS
 ): Promise<LlmResult> {
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
@@ -26,7 +53,7 @@ export async function extractJson(
 
   const effectiveTimeoutMs = Math.max(
     1,
-    Math.min(REQUEST_TIMEOUT_MS, timeoutMs)
+    Math.min(GROQ_TIMEOUT_MS, timeoutMs)
   );
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), effectiveTimeoutMs);
@@ -70,10 +97,10 @@ export async function extractJson(
       };
     }
 
-    const data = (await response.json()) as {
-      choices?: Array<{ message?: { content?: unknown } }>;
-    };
-    const content = data?.choices?.[0]?.message?.content;
+    const parsed = GroqResponseSchema.safeParse(await response.json());
+    const content = parsed.success
+      ? parsed.data.choices?.[0]?.message?.content
+      : undefined;
 
     if (typeof content !== "string" || content.trim().length === 0) {
       console.error("[extract] empty_content");
@@ -159,12 +186,10 @@ export async function generateGeminiText(prompt: string): Promise<LlmResult> {
       };
     }
 
-    const data = (await response.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: unknown }> };
-      }>;
-    };
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const parsed = GeminiResponseSchema.safeParse(await response.json());
+    const text = parsed.success
+      ? parsed.data.candidates?.[0]?.content?.parts?.[0]?.text
+      : undefined;
 
     if (typeof text !== "string" || text.trim().length === 0) {
       console.error("[briefing] gemini_empty_content");

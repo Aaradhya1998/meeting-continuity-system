@@ -256,6 +256,7 @@ async function loadSeriesRows(
 export async function readStore(
   _baseDir?: string
 ): Promise<StoreResult<Store>> {
+  void _baseDir;
   const [seriesResult, teamsResult] = await Promise.all([
     listSeries(),
     listTeams(),
@@ -289,6 +290,7 @@ export async function writeStore(
   store: Store,
   _baseDir?: string
 ): Promise<StoreResult<Store>> {
+  void _baseDir;
   const parsed = StoreSchema.safeParse(store);
   if (!parsed.success) {
     return {
@@ -348,6 +350,7 @@ export async function getSeries(
   id: string,
   _baseDir?: string
 ): Promise<StoreResult<Series>> {
+  void _baseDir;
   if (!isValidId(id)) {
     return {
       ok: false,
@@ -675,6 +678,7 @@ export async function saveSeries(
   series: Series,
   _baseDir?: string
 ): Promise<StoreResult<Series>> {
+  void _baseDir;
   if (!isValidId(series.id)) {
     return {
       ok: false,
@@ -777,6 +781,7 @@ export async function saveSeries(
 export async function listSeries(
   _baseDir?: string
 ): Promise<StoreResult<Series[]>> {
+  void _baseDir;
   const clientResult = createSupabaseClient();
   if (!clientResult.ok) {
     return clientResult.result;
@@ -906,6 +911,7 @@ export async function applyReconciliationToStore(
   input: ConfirmReconcileInput,
   _baseDir?: string
 ): Promise<StoreResult<Series>> {
+  void _baseDir;
   if (!isValidId(seriesId) || !isValidId(input.itemId)) {
     return {
       ok: false,
@@ -950,6 +956,7 @@ export async function applyReconciliationToStore(
 export async function listTeams(
   _baseDir?: string
 ): Promise<StoreResult<Team[]>> {
+  void _baseDir;
   const clientResult = createSupabaseClient();
   if (!clientResult.ok) {
     return clientResult.result;
@@ -1021,6 +1028,7 @@ export async function getTeam(
   id: string,
   _baseDir?: string
 ): Promise<StoreResult<Team>> {
+  void _baseDir;
   if (!isValidId(id)) {
     return {
       ok: false,
@@ -1089,6 +1097,7 @@ export async function saveTeam(
   team: Team,
   _baseDir?: string
 ): Promise<StoreResult<Team>> {
+  void _baseDir;
   if (!isValidId(team.id)) {
     return {
       ok: false,
@@ -1164,6 +1173,7 @@ export async function deleteTeam(
   id: string,
   _baseDir?: string
 ): Promise<StoreResult<true>> {
+  void _baseDir;
   if (!isValidId(id)) {
     return {
       ok: false,

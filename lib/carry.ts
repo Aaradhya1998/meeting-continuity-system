@@ -1,3 +1,4 @@
+import { WORD_OVERLAP_THRESHOLD } from "./constants";
 import type {
   Item,
   ItemFlag,
@@ -117,7 +118,7 @@ export function matchItem(
   const candidates = openItems.filter(
     (candidate) =>
       sameOwner(newItem.owner, candidate.owner) &&
-      similarity(newItem.text, candidate.text) >= 0.6
+      similarity(newItem.text, candidate.text) >= WORD_OVERLAP_THRESHOLD
   );
 
   if (candidates.length === 1) {
@@ -186,7 +187,7 @@ export function applyCarryMatching(
     const bucket = candidatesByOwner.get(normalizeOwnerKey(item.owner)) ?? [];
     const itemWords = significantWords(normalizeForMatch(item.text));
     const matches = bucket.filter(
-      (candidate) => wordOverlap(itemWords, candidate.words) >= 0.6
+      (candidate) => wordOverlap(itemWords, candidate.words) >= WORD_OVERLAP_THRESHOLD
     );
 
     if (matches.length === 1) {

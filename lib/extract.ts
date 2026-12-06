@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { similarity } from "./carry";
+import { WORD_OVERLAP_THRESHOLD } from "./constants";
 import {
   ItemTypeSchema,
   type Item,
@@ -267,7 +268,8 @@ export function verifyItems(
     const overlapRatio = matchCount / significantWords.length;
     // Dissent items are verified if at least one 4+ letter word from the item text appears in the cited line(s).
     const linkStatus: LinkStatus =
-      overlapRatio >= 0.6 || (item.type === "dissent" && matchCount >= 1)
+      overlapRatio >= WORD_OVERLAP_THRESHOLD ||
+      (item.type === "dissent" && matchCount >= 1)
         ? "verified"
         : "unverified";
 
@@ -306,7 +308,7 @@ export function dedupeWithinMeeting<
       (existing) =>
         existing.type === item.type &&
         sameOwner(existing.owner, item.owner) &&
-        similarity(existing.text, item.text) >= 0.6
+        similarity(existing.text, item.text) >= WORD_OVERLAP_THRESHOLD
     );
 
     if (matchIndex < 0) {
@@ -381,14 +383,6 @@ const ACTION_VERBS = new Set([
   "follow",
   "end",
 ]);
-
-const DISSENT_KEYWORDS = [
-  "disagree",
-  "convinced",
-  "concern",
-  "recorded",
-  "prefer",
-];
 
 export function applyFlags(item: VerifiedExtractedItem): FlaggedExtractedItem {
   const flags: ItemFlag[] = [];

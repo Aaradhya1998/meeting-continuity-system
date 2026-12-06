@@ -1,16 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { upsertTeamMember } from "@/lib/access";
-import { requireTeamAccess } from "@/lib/auth";
 import { inviteOrFindUser } from "@/lib/auth-admin";
+import { requireTeamRouteAccess } from "@/lib/route-guard";
 import { MemberRoleSchema } from "@/lib/schema";
 import { saveTeam } from "@/lib/store";
-import {
-  jsonError,
-  parseBody,
-  storeErrorResponse,
-  validateIdParam,
-} from "../../../_helpers";
+import { jsonError, parseBody, storeErrorResponse } from "../../../_helpers";
 
 const UpsertTeamMemberSchema = z.object({
   email: z.string().trim().email(),
@@ -22,14 +17,9 @@ export async function POST(
   context: { params: Promise<{ teamId: string }> }
 ) {
   const { teamId } = await context.params;
-  const idError = validateIdParam(teamId, "team ID");
-  if (idError) {
-    return idError;
-  }
-
-  const access = await requireTeamAccess(teamId, true);
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
+  const guard = await requireTeamRouteAccess(teamId, true);
+  if (!guard.ok) {
+    return guard.response;
   }
 
   const body = await parseBody(request, UpsertTeamMemberSchema);
@@ -39,7 +29,7 @@ export async function POST(
 
   const normalizedEmail = body.value.email.toLowerCase();
   const updated = upsertTeamMember(
-    access.team,
+    guard.access.team,
     normalizedEmail,
     body.value.role
   );

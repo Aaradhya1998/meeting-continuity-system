@@ -1,13 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { removeTeamMember } from "@/lib/access";
-import { requireTeamAccess } from "@/lib/auth";
+import { requireTeamRouteAccess } from "@/lib/route-guard";
 import { saveTeam } from "@/lib/store";
-import {
-  jsonError,
-  storeErrorResponse,
-  validateIdParam,
-} from "../../../../_helpers";
+import { jsonError, storeErrorResponse } from "../../../../_helpers";
 
 const EmailParamSchema = z.string().trim().email();
 
@@ -16,14 +12,9 @@ export async function DELETE(
   context: { params: Promise<{ teamId: string; email: string }> }
 ) {
   const { teamId, email: rawEmail } = await context.params;
-  const idError = validateIdParam(teamId, "team ID");
-  if (idError) {
-    return idError;
-  }
-
-  const access = await requireTeamAccess(teamId, true);
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
+  const guard = await requireTeamRouteAccess(teamId, true);
+  if (!guard.ok) {
+    return guard.response;
   }
 
   let decodedEmail: string;
@@ -38,7 +29,7 @@ export async function DELETE(
     return jsonError(400, "Invalid email address.");
   }
 
-  const updated = removeTeamMember(access.team, parsedEmail.data);
+  const updated = removeTeamMember(guard.access.team, parsedEmail.data);
   if (!updated.ok) {
     if (updated.error.includes("last organizer")) {
       return jsonError(409, updated.error);
