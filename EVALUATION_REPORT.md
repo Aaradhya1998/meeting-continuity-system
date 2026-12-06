@@ -1,5 +1,7 @@
 # Evaluation Report — Meeting Continuity Engine
 
+Historical snapshot. See README.md for current status.
+
 ## Summary & Criterion Verdicts
 
 | Criterion | Score (1–5) | Verdict | One-Line Reason |

@@ -41,3 +41,12 @@ data/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# stray root json payloads
+/*.json
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+/body.json
+/patch.json
+/*-test.json

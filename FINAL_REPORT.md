@@ -1,5 +1,7 @@
 # Pre-Deployment Verification Report — Meeting Continuity Engine
 
+Historical snapshot. See README.md for current status.
+
 ## Summary
 
 The Meeting Continuity Engine passed 27 of 28 verification checks, with 1 minor failure and 0 checks not run. All 15 Vitest test files (94 tests) pass, the Next.js 16.5.0 production build succeeds with zero TypeScript errors, `npm audit --omit=dev` reports 0 vulnerabilities, all 19 `/api/series` and `/api/teams` route handlers enforce authentication/authorization and build as dynamic routes, timeout budgets fit within the 60-second Vercel Hobby `maxDuration`, and all 6 unauthenticated live GET smoke tests against `http://localhost:3000` returned the expected status codes and redirects. The single failure is a non-`@example.com` email address left in the local helper script `scripts/seed-demo.ps1` (line 8), which is not part of the deployed Next.js runtime.
