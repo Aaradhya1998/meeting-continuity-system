@@ -15,3 +15,15 @@ export const EXTRACTION_DEADLINE_MS = 55_000;
 
 /** Minimum remaining budget (ms) required to attempt a second Groq extraction call. */
 export const MIN_RETRY_REMAINING_MS = 25_000;
+
+/** Max auth attempts per email+IP per 15-minute window (per server instance). */
+export const AUTH_RATE_LIMIT_MAX = 5;
+export const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+
+/** Max extraction requests per user+series per hour (per server instance). */
+export const EXTRACT_RATE_LIMIT_MAX = 10;
+export const EXTRACT_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
+/** Max AI briefing requests per user per hour (per server instance). */
+export const BRIEFING_RATE_LIMIT_MAX = 20;
+export const BRIEFING_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;

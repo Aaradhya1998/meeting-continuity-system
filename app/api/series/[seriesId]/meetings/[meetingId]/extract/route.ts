@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  EXTRACT_RATE_LIMIT_MAX,
+  EXTRACT_RATE_LIMIT_WINDOW_MS,
+} from "@/lib/constants";
 import { extractMeeting } from "@/lib/extract-service";
+import { checkRateLimit, hashRateLimitKey } from "@/lib/rate-limit";
 import { requireSeriesAccess } from "@/lib/route-guard";
 import { jsonError } from "../../../../../_helpers";
 
@@ -23,6 +28,21 @@ export async function POST(
     return guard.response;
   }
   const access = guard.access;
+
+  const rateLimit = checkRateLimit(
+    `extract:${hashRateLimitKey(access.email)}:${seriesId}`,
+    EXTRACT_RATE_LIMIT_MAX,
+    EXTRACT_RATE_LIMIT_WINDOW_MS
+  );
+  if (!rateLimit.ok) {
+    return NextResponse.json(
+      { error: "Too many extraction requests. Please try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      }
+    );
+  }
 
   let force = false;
   const rawBody = await request.text();

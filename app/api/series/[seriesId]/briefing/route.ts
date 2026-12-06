@@ -6,7 +6,12 @@ import {
   validateBriefingOutput,
 } from "@/lib/briefing";
 import { buildBriefingFacts } from "@/lib/briefing-facts";
+import {
+  BRIEFING_RATE_LIMIT_MAX,
+  BRIEFING_RATE_LIMIT_WINDOW_MS,
+} from "@/lib/constants";
 import { generateGeminiText } from "@/lib/llm";
+import { checkRateLimit, hashRateLimitKey } from "@/lib/rate-limit";
 import { requireSeriesAccess } from "@/lib/route-guard";
 import { jsonError } from "../../../_helpers";
 
@@ -46,6 +51,21 @@ export async function GET(
       source: "deterministic" as const,
       fallbackReason: "ai_not_permitted",
     });
+  }
+
+  const rateLimit = checkRateLimit(
+    `briefing:${hashRateLimitKey(access.email)}`,
+    BRIEFING_RATE_LIMIT_MAX,
+    BRIEFING_RATE_LIMIT_WINDOW_MS
+  );
+  if (!rateLimit.ok) {
+    return NextResponse.json(
+      { error: "Too many AI briefing requests. Please try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      }
+    );
   }
 
   const prompt = buildGeminiPrompt(facts);

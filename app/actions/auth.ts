@@ -4,9 +4,23 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import {
+  AUTH_RATE_LIMIT_MAX,
+  AUTH_RATE_LIMIT_WINDOW_MS,
+} from "@/lib/constants";
+import { checkRateLimit, hashRateLimitKey } from "@/lib/rate-limit";
 
 const EmailSchema = z.string().trim().email();
 const PasswordSchema = z.string().min(8);
+
+async function getClientIp(): Promise<string> {
+  const headerList = await headers();
+  const forwarded = headerList?.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0]?.trim() || "unknown";
+  }
+  return headerList?.get("x-real-ip")?.trim() || "unknown";
+}
 
 async function createAuthServerClient() {
   const url = process.env.SUPABASE_URL?.trim();
@@ -43,13 +57,24 @@ export async function signInWithPasswordAction(formData: FormData) {
     redirect("/login?error=invalid_credentials");
   }
 
+  const normalizedEmail = parsedEmail.data.toLowerCase();
+  const ip = await getClientIp();
+  const limit = checkRateLimit(
+    `auth:signin:${hashRateLimitKey(`${normalizedEmail}|${ip}`)}`,
+    AUTH_RATE_LIMIT_MAX,
+    AUTH_RATE_LIMIT_WINDOW_MS
+  );
+  if (!limit.ok) {
+    redirect("/login?error=rate_limited");
+  }
+
   const supabase = await createAuthServerClient();
   if (!supabase) {
     redirect("/login?error=config_missing");
   }
 
   const { error } = await supabase.auth.signInWithPassword({
-    email: parsedEmail.data.toLowerCase(),
+    email: normalizedEmail,
     password: rawPassword,
   });
 
@@ -65,6 +90,17 @@ export async function forgotPasswordAction(formData: FormData) {
   const parsedEmail = EmailSchema.safeParse(rawEmail);
   if (!parsedEmail.success) {
     redirect("/login?error=invalid_email");
+  }
+
+  const normalizedEmail = parsedEmail.data.toLowerCase();
+  const ip = await getClientIp();
+  const limit = checkRateLimit(
+    `auth:reset:${hashRateLimitKey(`${normalizedEmail}|${ip}`)}`,
+    AUTH_RATE_LIMIT_MAX,
+    AUTH_RATE_LIMIT_WINDOW_MS
+  );
+  if (!limit.ok) {
+    redirect("/login?error=rate_limited");
   }
 
   const supabase = await createAuthServerClient();
@@ -111,6 +147,17 @@ export async function setPasswordAction(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) {
     redirect("/login");
+  }
+
+  const ip = await getClientIp();
+  const keySeed = user.email ? `${user.email.toLowerCase()}|${ip}` : ip;
+  const limit = checkRateLimit(
+    `auth:setpw:${hashRateLimitKey(keySeed)}`,
+    AUTH_RATE_LIMIT_MAX,
+    AUTH_RATE_LIMIT_WINDOW_MS
+  );
+  if (!limit.ok) {
+    redirect("/set-password?error=rate_limited");
   }
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data });

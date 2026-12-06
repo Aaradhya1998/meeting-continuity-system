@@ -23,7 +23,9 @@ async function LoginFeedback({
           ? "Sign-in is not configured."
           : error === "auth_failed"
             ? "Sign-in link expired or was invalid."
-            : null;
+            : error === "rate_limited"
+              ? "Too many attempts. Please try again later."
+              : null;
 
   return (
     <>

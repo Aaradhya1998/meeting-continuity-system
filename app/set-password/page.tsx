@@ -28,7 +28,9 @@ async function SetPasswordContent({
           ? "Password update is not configured."
           : error === "update_failed"
             ? "Could not update password. Please try again."
-            : null;
+            : error === "rate_limited"
+              ? "Too many attempts. Please try again later."
+              : null;
 
   return (
     <div className="space-y-6 rounded-lg border border-mocha/40 bg-surface p-6">
