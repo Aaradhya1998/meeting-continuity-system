@@ -58,6 +58,7 @@ interface MinutesPanelProps {
   error: string | null;
   onExtract: () => void;
   onSelectSourceLines: (lines: number[]) => void;
+  canExtract?: boolean;
 }
 
 export function MinutesPanel({
@@ -69,6 +70,7 @@ export function MinutesPanel({
   error,
   onExtract,
   onSelectSourceLines,
+  canExtract = true,
 }: MinutesPanelProps) {
   function handleSourceClick(lines: number[]) {
     onSelectSourceLines(lines);
@@ -85,15 +87,17 @@ export function MinutesPanel({
         <h2 id="minutes-heading" className="text-lg font-semibold text-cocoa">
           Minutes
         </h2>
-        <Button
-          type="button"
-          onClick={onExtract}
-          loading={extracting}
-          loadingLabel="Extracting…"
-          disabled={!hasTranscript}
-        >
-          {status === "extracted" ? "Re-extract minutes" : "Extract minutes"}
-        </Button>
+        {canExtract && (
+          <Button
+            type="button"
+            onClick={onExtract}
+            loading={extracting}
+            loadingLabel="Extracting…"
+            disabled={!hasTranscript}
+          >
+            {status === "extracted" ? "Re-extract minutes" : "Extract minutes"}
+          </Button>
+        )}
       </div>
 
       {!hasTranscript && (

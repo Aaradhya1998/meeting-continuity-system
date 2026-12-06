@@ -10,6 +10,7 @@ interface ReconcileReviewProps {
   seriesId: string;
   reversals: ReversalCandidate[];
   closures: ClosureCandidate[];
+  canConfirm?: boolean;
 }
 
 function formatLineLabel(lines: number[]): string {
@@ -24,6 +25,7 @@ export function ReconcileReview({
   seriesId,
   reversals,
   closures,
+  canConfirm = true,
 }: ReconcileReviewProps) {
   const router = useRouter();
   const [dismissedKeys, setDismissedKeys] = useState<Record<string, boolean>>(
@@ -148,23 +150,25 @@ export function ReconcileReview({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="primary"
-                  loading={isBusy}
-                  loadingLabel="Confirming…"
-                  disabled={busyKey !== null}
-                  onClick={() =>
-                    handleConfirm(key, {
-                      kind: "reversal",
-                      itemId: rev.earlierItemId,
-                      byItemId: rev.laterItemId,
-                    })
-                  }
-                  className="px-3 py-1.5 text-sm"
-                >
-                  Confirm
-                </Button>
+                {canConfirm && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    loading={isBusy}
+                    loadingLabel="Confirming…"
+                    disabled={busyKey !== null}
+                    onClick={() =>
+                      handleConfirm(key, {
+                        kind: "reversal",
+                        itemId: rev.earlierItemId,
+                        byItemId: rev.laterItemId,
+                      })
+                    }
+                    className="px-3 py-1.5 text-sm"
+                  >
+                    Confirm
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="ghost"
@@ -221,23 +225,25 @@ export function ReconcileReview({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="primary"
-                  loading={isBusy}
-                  loadingLabel="Confirming…"
-                  disabled={busyKey !== null}
-                  onClick={() =>
-                    handleConfirm(key, {
-                      kind: "closure",
-                      itemId: closure.itemId,
-                      byItemId: closure.byItemId,
-                    })
-                  }
-                  className="px-3 py-1.5 text-sm"
-                >
-                  Confirm
-                </Button>
+                {canConfirm && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    loading={isBusy}
+                    loadingLabel="Confirming…"
+                    disabled={busyKey !== null}
+                    onClick={() =>
+                      handleConfirm(key, {
+                        kind: "closure",
+                        itemId: closure.itemId,
+                        byItemId: closure.byItemId,
+                      })
+                    }
+                    className="px-3 py-1.5 text-sm"
+                  >
+                    Confirm
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="ghost"

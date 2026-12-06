@@ -20,6 +20,7 @@ These rules apply to every change, whether written by a person or an AI coding a
 ## 3. Security rules
 
 - `GROQ_API_KEY` is read only in server code. Never import `lib/llm.ts` from a client component.
+- `SUPABASE_SERVICE_ROLE_KEY` may be read only in `lib/store-supabase.ts` and `lib/auth-admin.ts`, and only inside function bodies. Nothing else may import the admin client.
 - Never prefix a secret with `NEXT_PUBLIC_`.
 - Never use `dangerouslySetInnerHTML`. Render model output as plain text.
 - Validate every ID against `^[a-zA-Z0-9_-]{1,64}$` before using it in a file path.

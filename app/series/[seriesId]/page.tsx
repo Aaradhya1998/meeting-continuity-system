@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AddMeetingForm } from "@/components/AddMeetingForm";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CatchMeUp } from "@/components/CatchMeUp";
+import { MembersPanel } from "@/components/MembersPanel";
 import { ReconcileReview } from "@/components/ReconcileReview";
+import { can } from "@/lib/access";
+import { requireAccess } from "@/lib/auth";
 import { buildCompleted } from "@/lib/carry";
 import { isValidId } from "@/lib/ids";
 import { findReversals, findSuggestedClosures } from "@/lib/reconcile";
-import { getSeries } from "@/lib/store";
 
 async function SeriesDetail({
   paramsPromise,
@@ -22,19 +24,16 @@ async function SeriesDetail({
     notFound();
   }
 
-  const result = await getSeries(seriesId);
-  if (!result.ok) {
-    if (result.error.code === "NOT_FOUND" || result.error.code === "INVALID_ID") {
-      notFound();
+  const access = await requireAccess(seriesId, "view");
+  if (!access.ok) {
+    if (access.status === 401) {
+      redirect("/login");
     }
-    return (
-      <p role="alert" className="text-sm text-overdue">
-        Could not load series. Please try again.
-      </p>
-    );
+    notFound();
   }
 
-  const series = result.value;
+  const series = access.series;
+  const role = access.role;
   const completed = buildCompleted(series);
   const reversalsResult = findReversals(series);
   const closuresResult = findSuggestedClosures(series);
@@ -76,23 +75,26 @@ async function SeriesDetail({
 
       <CatchMeUp seriesId={series.id} />
 
-      <section
-        aria-labelledby="add-meeting-heading"
-        className="rounded-lg border border-mocha/40 bg-surface p-5 space-y-3"
-      >
-        <h2
-          id="add-meeting-heading"
-          className="text-lg font-semibold text-cocoa"
+      {can(role, "create_meeting") && (
+        <section
+          aria-labelledby="add-meeting-heading"
+          className="rounded-lg border border-mocha/40 bg-surface p-5 space-y-3"
         >
-          Add meeting
-        </h2>
-        <AddMeetingForm seriesId={series.id} />
-      </section>
+          <h2
+            id="add-meeting-heading"
+            className="text-lg font-semibold text-cocoa"
+          >
+            Add meeting
+          </h2>
+          <AddMeetingForm seriesId={series.id} />
+        </section>
+      )}
 
       <ReconcileReview
         seriesId={series.id}
         reversals={reversals}
         closures={closures}
+        canConfirm={can(role, "confirm_reconcile")}
       />
 
       <section aria-labelledby="meetings-heading" className="space-y-3">
@@ -173,6 +175,13 @@ async function SeriesDetail({
           </ul>
         )}
       </section>
+
+      {can(role, "manage_members") && (
+        <MembersPanel
+          seriesId={series.id}
+          initialMembers={series.members ?? []}
+        />
+      )}
     </div>
   );
 }

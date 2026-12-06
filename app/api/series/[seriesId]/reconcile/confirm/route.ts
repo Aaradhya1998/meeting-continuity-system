@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAccess } from "@/lib/auth";
 import { IdSchema } from "@/lib/schema";
 import { applyReconciliationToStore } from "@/lib/store";
 import {
@@ -23,6 +24,11 @@ export async function POST(
   const idError = validateIdParam(seriesId, "series ID");
   if (idError) {
     return idError;
+  }
+
+  const access = await requireAccess(seriesId, "confirm_reconcile");
+  if (!access.ok) {
+    return jsonError(access.status, access.error);
   }
 
   const body = await parseBody(request, ConfirmReconcileBodySchema);

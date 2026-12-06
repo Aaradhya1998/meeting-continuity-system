@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAccess } from "@/lib/auth";
 import { extractMeeting } from "@/lib/extract-service";
 import { jsonError, validateIdParam } from "../../../../../_helpers";
 
@@ -19,6 +20,11 @@ export async function POST(
   const meetingIdError = validateIdParam(meetingId, "meeting ID");
   if (meetingIdError) {
     return meetingIdError;
+  }
+
+  const access = await requireAccess(seriesId, "extract");
+  if (!access.ok) {
+    return jsonError(access.status, access.error);
   }
 
   let force = false;

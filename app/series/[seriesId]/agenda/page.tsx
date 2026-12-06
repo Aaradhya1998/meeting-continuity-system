@@ -1,12 +1,13 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AgendaList } from "@/components/AgendaList";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { can } from "@/lib/access";
+import { requireAccess } from "@/lib/auth";
 import { buildAgenda } from "@/lib/carry";
 import { isValidId } from "@/lib/ids";
 import { findSuggestedClosures, type ClosureCandidate } from "@/lib/reconcile";
-import { getSeries } from "@/lib/store";
 
 async function AgendaDetail({
   paramsPromise,
@@ -19,19 +20,16 @@ async function AgendaDetail({
     notFound();
   }
 
-  const result = await getSeries(seriesId);
-  if (!result.ok) {
-    if (result.error.code === "NOT_FOUND" || result.error.code === "INVALID_ID") {
-      notFound();
+  const access = await requireAccess(seriesId, "view");
+  if (!access.ok) {
+    if (access.status === 401) {
+      redirect("/login");
     }
-    return (
-      <p role="alert" className="text-sm text-overdue">
-        Could not load agenda. Please try again.
-      </p>
-    );
+    notFound();
   }
 
-  const series = result.value;
+  const series = access.series;
+  const role = access.role;
   const entries = buildAgenda(series);
   const closuresResult = findSuggestedClosures(series);
   const suggestedClosuresByItemId: Record<string, ClosureCandidate> = {};
@@ -60,6 +58,8 @@ async function AgendaDetail({
         seriesId={series.id}
         initialEntries={entries}
         suggestedClosures={suggestedClosuresByItemId}
+        canMarkDone={can(role, "mark_done")}
+        canConfirmReconcile={can(role, "confirm_reconcile")}
       />
     </div>
   );

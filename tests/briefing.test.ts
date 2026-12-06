@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { GET } from "../app/api/series/[seriesId]/briefing/route";
+import { requireAccess } from "../lib/auth";
 import {
   buildGeminiPrompt,
   renderDeterministicBriefing,
@@ -8,19 +9,19 @@ import {
 import { buildBriefingFacts } from "../lib/briefing-facts";
 import { generateGeminiText } from "../lib/llm";
 import type { Item, Series } from "../lib/schema";
-import { getSeries } from "../lib/store";
 
 vi.mock("../lib/llm", () => ({
   generateGeminiText: vi.fn(),
   extractJson: vi.fn(),
 }));
 
-vi.mock("../lib/store", () => ({
-  getSeries: vi.fn(),
+vi.mock("../lib/auth", () => ({
+  requireAccess: vi.fn(),
+  getSessionEmail: vi.fn(),
 }));
 
 const mockedGenerateGeminiText = vi.mocked(generateGeminiText);
-const mockedGetSeries = vi.mocked(getSeries);
+const mockedRequireAccess = vi.mocked(requireAccess);
 
 function makeItem(overrides: Partial<Item> = {}): Item {
   return {
@@ -287,9 +288,11 @@ describe("validateBriefingOutput", () => {
 
 describe("GET /api/series/[seriesId]/briefing", () => {
   it("falls back to deterministic briefing when generateGeminiText returns an error", async () => {
-    mockedGetSeries.mockResolvedValueOnce({
+    mockedRequireAccess.mockResolvedValueOnce({
       ok: true,
-      value: makeSampleSeries(true),
+      email: "organizer@example.com",
+      role: "organizer",
+      series: makeSampleSeries(true),
     });
     mockedGenerateGeminiText.mockResolvedValueOnce({
       ok: false,

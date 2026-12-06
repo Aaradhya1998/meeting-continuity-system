@@ -1,12 +1,20 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CreateSeriesForm } from "@/components/CreateSeriesForm";
+import { roleFor } from "@/lib/access";
+import { getSessionEmail } from "@/lib/auth";
 import { listSeries } from "@/lib/store";
 
 async function SeriesList() {
   await connection();
+  const email = await getSessionEmail();
+  if (!email) {
+    redirect("/login");
+  }
+
   const result = await listSeries();
 
   if (!result.ok) {
@@ -17,7 +25,9 @@ async function SeriesList() {
     );
   }
 
-  const seriesList = result.value;
+  const seriesList = result.value.filter(
+    (series) => roleFor(series, email) !== null
+  );
 
   if (seriesList.length === 0) {
     return (

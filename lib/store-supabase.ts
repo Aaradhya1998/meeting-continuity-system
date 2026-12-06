@@ -45,6 +45,12 @@ interface ItemRow {
   suggested_done_by: unknown;
 }
 
+interface MemberRow {
+  series_id: string;
+  email: string;
+  role: string;
+}
+
 function createSupabaseClient():
   | { ok: true; client: SupabaseClient }
   | { ok: false; result: StoreResult<never> } {
@@ -78,7 +84,8 @@ function createSupabaseClient():
 function assembleSeries(
   seriesRow: SeriesRow,
   meetingRows: MeetingRow[],
-  itemRows: ItemRow[]
+  itemRows: ItemRow[],
+  memberRows: MemberRow[]
 ): unknown {
   const itemsByMeeting = new Map<string, unknown[]>();
   for (const row of itemRows) {
@@ -116,10 +123,16 @@ function assembleSeries(
     status: m.status,
   }));
 
+  const members = memberRows.map((m) => ({
+    email: m.email,
+    role: m.role,
+  }));
+
   return {
     id: seriesRow.id,
     name: seriesRow.name,
     meetings,
+    ...(members.length > 0 ? { members } : {}),
   };
 }
 
@@ -280,10 +293,23 @@ export async function getSeries(
     itemRows = (fetchedItems ?? []) as ItemRow[];
   }
 
+  const { data: memberRows, error: membersError } = await client
+    .from("series_members")
+    .select("series_id, email, role")
+    .eq("series_id", id);
+
+  if (membersError) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load members." },
+    };
+  }
+
   const assembled = assembleSeries(
     seriesRow as SeriesRow,
     (meetingRows ?? []) as MeetingRow[],
-    itemRows
+    itemRows,
+    (memberRows ?? []) as MemberRow[]
   );
   const parsed = SeriesSchema.safeParse(assembled);
   if (!parsed.success) {
@@ -432,6 +458,45 @@ async function syncItems(
   return { ok: true, value: true };
 }
 
+async function syncMembers(
+  client: SupabaseClient,
+  seriesId: string,
+  members: Series["members"]
+): Promise<StoreResult<true>> {
+  const { error: delError } = await client
+    .from("series_members")
+    .delete()
+    .eq("series_id", seriesId);
+
+  if (delError) {
+    return {
+      ok: false,
+      error: { code: "WRITE_ERROR", message: "Failed to update members." },
+    };
+  }
+
+  if (members && members.length > 0) {
+    const memberRows = members.map((m) => ({
+      series_id: seriesId,
+      email: m.email.toLowerCase(),
+      role: m.role,
+    }));
+
+    const { error: insertError } = await client
+      .from("series_members")
+      .insert(memberRows);
+
+    if (insertError) {
+      return {
+        ok: false,
+        error: { code: "WRITE_ERROR", message: "Failed to save members." },
+      };
+    }
+  }
+
+  return { ok: true, value: true };
+}
+
 export async function saveSeries(
   series: Series,
   _baseDir?: string
@@ -493,6 +558,15 @@ export async function saveSeries(
   const itemsResult = await syncItems(client, parsedSeries.data.meetings, now);
   if (!itemsResult.ok) {
     return itemsResult;
+  }
+
+  const membersResult = await syncMembers(
+    client,
+    parsedSeries.data.id,
+    parsedSeries.data.members
+  );
+  if (!membersResult.ok) {
+    return membersResult;
   }
 
   return { ok: true, value: parsedSeries.data };
@@ -557,6 +631,18 @@ export async function listSeries(
     itemRows = (fetchedItems ?? []) as ItemRow[];
   }
 
+  const { data: memberRows, error: membersError } = await client
+    .from("series_members")
+    .select("series_id, email, role")
+    .in("series_id", seriesIds);
+
+  if (membersError) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load members." },
+    };
+  }
+
   const meetingsBySeries = new Map<string, MeetingRow[]>();
   for (const m of (meetingRows ?? []) as MeetingRow[]) {
     const list = meetingsBySeries.get(m.series_id) ?? [];
@@ -564,12 +650,20 @@ export async function listSeries(
     meetingsBySeries.set(m.series_id, list);
   }
 
+  const membersBySeries = new Map<string, MemberRow[]>();
+  for (const mem of (memberRows ?? []) as MemberRow[]) {
+    const list = membersBySeries.get(mem.series_id) ?? [];
+    list.push(mem);
+    membersBySeries.set(mem.series_id, list);
+  }
+
   const assembledList: Series[] = [];
   for (const s of seriesRows as SeriesRow[]) {
     const assembled = assembleSeries(
       s,
       meetingsBySeries.get(s.id) ?? [],
-      itemRows
+      itemRows,
+      membersBySeries.get(s.id) ?? []
     );
     const parsed = SeriesSchema.safeParse(assembled);
     if (!parsed.success) {

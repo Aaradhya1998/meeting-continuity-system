@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSeries } from "@/lib/store";
-import { storeErrorResponse, validateIdParam } from "../../_helpers";
+import { requireAccess } from "@/lib/auth";
+import { jsonError, validateIdParam } from "../../_helpers";
 
 export async function GET(
   _request: Request,
@@ -12,10 +12,10 @@ export async function GET(
     return idError;
   }
 
-  const result = await getSeries(seriesId);
-  if (!result.ok) {
-    return storeErrorResponse(result.error);
+  const access = await requireAccess(seriesId, "view");
+  if (!access.ok) {
+    return jsonError(access.status, access.error);
   }
 
-  return NextResponse.json({ series: result.value });
+  return NextResponse.json({ series: access.series });
 }

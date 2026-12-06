@@ -1,10 +1,11 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { MeetingWorkspace } from "@/components/MeetingWorkspace";
+import { can } from "@/lib/access";
+import { requireAccess } from "@/lib/auth";
 import { isValidId } from "@/lib/ids";
-import { getSeries } from "@/lib/store";
 
 async function MeetingDetail({
   paramsPromise,
@@ -17,19 +18,16 @@ async function MeetingDetail({
     notFound();
   }
 
-  const result = await getSeries(seriesId);
-  if (!result.ok) {
-    if (result.error.code === "NOT_FOUND" || result.error.code === "INVALID_ID") {
-      notFound();
+  const access = await requireAccess(seriesId, "view");
+  if (!access.ok) {
+    if (access.status === 401) {
+      redirect("/login");
     }
-    return (
-      <p role="alert" className="text-sm text-overdue">
-        Could not load meeting. Please try again.
-      </p>
-    );
+    notFound();
   }
 
-  const series = result.value;
+  const series = access.series;
+  const role = access.role;
   const meeting = series.meetings.find((m) => m.id === meetingId);
   if (!meeting) {
     notFound();
@@ -57,6 +55,8 @@ async function MeetingDetail({
         initialLines={meeting.transcriptLines}
         initialItems={meeting.items}
         initialStatus={meeting.status}
+        canSaveTranscript={can(role, "save_transcript")}
+        canExtract={can(role, "extract")}
       />
     </div>
   );

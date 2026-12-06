@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAccess } from "@/lib/auth";
 import {
   buildGeminiPrompt,
   renderDeterministicBriefing,
@@ -6,12 +7,7 @@ import {
 } from "@/lib/briefing";
 import { buildBriefingFacts } from "@/lib/briefing-facts";
 import { generateGeminiText } from "@/lib/llm";
-import { getSeries } from "@/lib/store";
-import {
-  jsonError,
-  storeErrorResponse,
-  validateIdParam,
-} from "../../../_helpers";
+import { jsonError, validateIdParam } from "../../../_helpers";
 
 export async function GET(
   request: Request,
@@ -29,12 +25,12 @@ export async function GET(
   }
   const mode = rawMode ?? "deterministic";
 
-  const seriesResult = await getSeries(seriesId);
-  if (!seriesResult.ok) {
-    return storeErrorResponse(seriesResult.error);
+  const access = await requireAccess(seriesId, "view");
+  if (!access.ok) {
+    return jsonError(access.status, access.error);
   }
 
-  const facts = buildBriefingFacts(seriesResult.value);
+  const facts = buildBriefingFacts(access.series);
   const deterministicText = renderDeterministicBriefing(facts);
 
   if (mode === "deterministic") {

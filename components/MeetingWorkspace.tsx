@@ -11,6 +11,8 @@ interface MeetingWorkspaceProps {
   initialLines: TranscriptLine[];
   initialItems: Item[];
   initialStatus: MeetingStatus;
+  canSaveTranscript?: boolean;
+  canExtract?: boolean;
 }
 
 export function MeetingWorkspace({
@@ -19,6 +21,8 @@ export function MeetingWorkspace({
   initialLines,
   initialItems,
   initialStatus,
+  canSaveTranscript = true,
+  canExtract = true,
 }: MeetingWorkspaceProps) {
   const [lines, setLines] = useState<TranscriptLine[]>(initialLines);
   const [items, setItems] = useState<Item[]>(initialItems);
@@ -80,6 +84,7 @@ export function MeetingWorkspace({
           initialLines={initialLines}
           highlightedLines={highlightedLines}
           onLinesSaved={handleLinesSaved}
+          canEdit={canSaveTranscript}
         />
       </div>
 
@@ -93,6 +98,7 @@ export function MeetingWorkspace({
           error={extractError}
           onExtract={handleExtract}
           onSelectSourceLines={setHighlightedLines}
+          canExtract={canExtract}
         />
       </div>
     </div>

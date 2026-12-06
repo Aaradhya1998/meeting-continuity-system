@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Button } from "@/components/Button";
+import { requireAccess } from "@/lib/auth";
 import { BRIEF_FLAG_LABELS, buildBrief } from "@/lib/brief";
 import { isValidId } from "@/lib/ids";
-import { getSeries } from "@/lib/store";
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -37,19 +37,15 @@ async function BriefDetail({
       ? rawAsOf
       : undefined;
 
-  const result = await getSeries(seriesId);
-  if (!result.ok) {
-    if (result.error.code === "NOT_FOUND" || result.error.code === "INVALID_ID") {
-      notFound();
+  const access = await requireAccess(seriesId, "view");
+  if (!access.ok) {
+    if (access.status === 401) {
+      redirect("/login");
     }
-    return (
-      <p role="alert" className="text-sm text-overdue">
-        Could not load brief. Please try again.
-      </p>
-    );
+    notFound();
   }
 
-  const series = result.value;
+  const series = access.series;
   const brief = buildBrief(series, asOfOverride);
 
   return (

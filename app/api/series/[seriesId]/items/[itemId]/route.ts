@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAccess } from "@/lib/auth";
 import { setItemStatus } from "@/lib/carry";
 import { ItemStatusSchema } from "@/lib/schema";
-import { getSeries, saveSeries } from "@/lib/store";
+import { saveSeries } from "@/lib/store";
 import {
   jsonError,
   parseBody,
@@ -28,17 +29,17 @@ export async function PATCH(
     return itemIdError;
   }
 
+  const access = await requireAccess(seriesId, "mark_done");
+  if (!access.ok) {
+    return jsonError(access.status, access.error);
+  }
+
   const body = await parseBody(request, UpdateItemStatusBodySchema);
   if (!body.ok) {
     return body.response;
   }
 
-  const seriesResult = await getSeries(seriesId);
-  if (!seriesResult.ok) {
-    return storeErrorResponse(seriesResult.error);
-  }
-
-  const updated = setItemStatus(seriesResult.value, itemId, body.value.status);
+  const updated = setItemStatus(access.series, itemId, body.value.status);
   if (!updated.ok) {
     return jsonError(404, updated.error.message);
   }

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { roleFor } from "@/lib/access";
+import { getSessionEmail } from "@/lib/auth";
 import { createSeries } from "@/lib/ingest";
 import { listSeries, saveSeries } from "@/lib/store";
 import { jsonError, parseBody, storeErrorResponse } from "../_helpers";
@@ -9,21 +11,33 @@ const CreateSeriesBodySchema = z.object({
 });
 
 export async function GET() {
+  const email = await getSessionEmail();
+  if (!email) {
+    return jsonError(401, "Authentication required.");
+  }
+
   const result = await listSeries();
   if (!result.ok) {
     return storeErrorResponse(result.error);
   }
 
-  const summaries = result.value.map((series) => ({
-    id: series.id,
-    name: series.name,
-    meetingCount: series.meetings.length,
-  }));
+  const summaries = result.value
+    .filter((series) => roleFor(series, email) !== null)
+    .map((series) => ({
+      id: series.id,
+      name: series.name,
+      meetingCount: series.meetings.length,
+    }));
 
   return NextResponse.json({ series: summaries });
 }
 
 export async function POST(request: Request) {
+  const email = await getSessionEmail();
+  if (!email) {
+    return jsonError(401, "Authentication required.");
+  }
+
   const body = await parseBody(request, CreateSeriesBodySchema);
   if (!body.ok) {
     return body.response;
@@ -34,7 +48,12 @@ export async function POST(request: Request) {
     return jsonError(400, created.error.message);
   }
 
-  const saved = await saveSeries(created.value);
+  const withOrganizer = {
+    ...created.value,
+    members: [{ email, role: "organizer" as const }],
+  };
+
+  const saved = await saveSeries(withOrganizer);
   if (!saved.ok) {
     return storeErrorResponse(saved.error);
   }

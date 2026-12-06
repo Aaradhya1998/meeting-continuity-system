@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSeries } from "@/lib/store";
-import {
-  jsonError,
-  storeErrorResponse,
-  validateIdParam,
-} from "../../../../_helpers";
+import { requireAccess } from "@/lib/auth";
+import { jsonError, validateIdParam } from "../../../../_helpers";
 
 export async function GET(
   _request: Request,
@@ -20,12 +16,12 @@ export async function GET(
     return meetingIdError;
   }
 
-  const seriesResult = await getSeries(seriesId);
-  if (!seriesResult.ok) {
-    return storeErrorResponse(seriesResult.error);
+  const access = await requireAccess(seriesId, "view");
+  if (!access.ok) {
+    return jsonError(access.status, access.error);
   }
 
-  const meeting = seriesResult.value.meetings.find((m) => m.id === meetingId);
+  const meeting = access.series.meetings.find((m) => m.id === meetingId);
   if (!meeting) {
     return jsonError(404, `Meeting "${meetingId}" was not found.`);
   }

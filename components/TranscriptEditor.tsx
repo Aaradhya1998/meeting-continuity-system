@@ -10,6 +10,7 @@ interface TranscriptEditorProps {
   initialLines: TranscriptLine[];
   highlightedLines?: number[];
   onLinesSaved?: (lines: TranscriptLine[]) => void;
+  canEdit?: boolean;
 }
 
 export function TranscriptEditor({
@@ -18,6 +19,7 @@ export function TranscriptEditor({
   initialLines,
   highlightedLines = [],
   onLinesSaved,
+  canEdit = true,
 }: TranscriptEditorProps) {
   const highlightedSet = new Set(highlightedLines);
   const [text, setText] = useState(() =>
@@ -72,49 +74,51 @@ export function TranscriptEditor({
 
   return (
     <div className="space-y-6">
-      <form
-        onSubmit={handleSubmit}
-        className="overflow-hidden rounded-lg border border-mocha/40 bg-surface"
-      >
-        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-mocha/30 bg-surface px-4 py-3">
-          <div className="flex items-baseline gap-2">
-            <label
-              htmlFor="transcript-input"
-              className="text-base font-semibold text-cocoa"
-            >
-              Transcript
-            </label>
-            <span className="text-xs text-cocoa/80">
-              {lines.length} {lines.length === 1 ? "line" : "lines"}
-            </span>
+      {canEdit && (
+        <form
+          onSubmit={handleSubmit}
+          className="overflow-hidden rounded-lg border border-mocha/40 bg-surface"
+        >
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-mocha/30 bg-surface px-4 py-3">
+            <div className="flex items-baseline gap-2">
+              <label
+                htmlFor="transcript-input"
+                className="text-base font-semibold text-cocoa"
+              >
+                Transcript
+              </label>
+              <span className="text-xs text-cocoa/80">
+                {lines.length} {lines.length === 1 ? "line" : "lines"}
+              </span>
+            </div>
+            <Button type="submit" loading={loading} loadingLabel="Saving…">
+              Save transcript
+            </Button>
           </div>
-          <Button type="submit" loading={loading} loadingLabel="Saving…">
-            Save transcript
-          </Button>
-        </div>
 
-        <div className="space-y-3 p-4">
-          <textarea
-            id="transcript-input"
-            name="transcript"
-            rows={8}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Paste meeting transcript here…"
-            className="w-full rounded-md border border-mocha/70 bg-cloud/50 p-3 font-mono text-[13px] leading-relaxed text-cocoa placeholder:text-mocha focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-          />
+          <div className="space-y-3 p-4">
+            <textarea
+              id="transcript-input"
+              name="transcript"
+              rows={8}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Paste meeting transcript here…"
+              className="w-full rounded-md border border-mocha/70 bg-cloud/50 p-3 font-mono text-[13px] leading-relaxed text-cocoa placeholder:text-mocha focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            />
 
-          {savedNotice && (
-            <p className="text-sm font-medium text-denim">{savedNotice}</p>
-          )}
+            {savedNotice && (
+              <p className="text-sm font-medium text-denim">{savedNotice}</p>
+            )}
 
-          {error && (
-            <p role="alert" className="text-sm text-overdue">
-              {error}
-            </p>
-          )}
-        </div>
-      </form>
+            {error && (
+              <p role="alert" className="text-sm text-overdue">
+                {error}
+              </p>
+            )}
+          </div>
+        </form>
+      )}
 
       <section aria-labelledby="transcript-lines-heading" className="space-y-3">
         <h2

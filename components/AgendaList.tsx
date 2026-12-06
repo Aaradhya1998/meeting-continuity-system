@@ -20,12 +20,16 @@ interface AgendaListProps {
   seriesId: string;
   initialEntries: AgendaEntry[];
   suggestedClosures?: Record<string, ClosureCandidate>;
+  canMarkDone?: boolean;
+  canConfirmReconcile?: boolean;
 }
 
 export function AgendaList({
   seriesId,
   initialEntries,
   suggestedClosures = {},
+  canMarkDone = true,
+  canConfirmReconcile = true,
 }: AgendaListProps) {
   const [doneIds, setDoneIds] = useState<Record<string, boolean>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -135,7 +139,7 @@ export function AgendaList({
                   </span>
                 ) : (
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    {suggestedClosures[entry.id] && (
+                    {canConfirmReconcile && suggestedClosures[entry.id] && (
                       <Button
                         type="button"
                         variant="secondary"
@@ -153,17 +157,19 @@ export function AgendaList({
                         Confirm
                       </Button>
                     )}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      loading={isSaving}
-                      loadingLabel="Saving…"
-                      disabled={savingId !== null}
-                      onClick={() => handleMarkDone(entry.id)}
-                      className="px-2.5 py-1 text-sm"
-                    >
-                      Mark done
-                    </Button>
+                    {canMarkDone && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        loading={isSaving}
+                        loadingLabel="Saving…"
+                        disabled={savingId !== null}
+                        onClick={() => handleMarkDone(entry.id)}
+                        className="px-2.5 py-1 text-sm"
+                      >
+                        Mark done
+                      </Button>
+                    )}
                   </div>
                 )}
               </div>

@@ -65,10 +65,23 @@ export const MeetingSchema = z.object({
   status: MeetingStatusSchema,
 });
 
+export const MemberRoleSchema = z.enum([
+  "organizer",
+  "secretary",
+  "member",
+  "viewer",
+]);
+
+export const SeriesMemberSchema = z.object({
+  email: z.string().min(1),
+  role: MemberRoleSchema,
+});
+
 export const SeriesSchema = z.object({
   id: IdSchema,
   name: z.string().min(1),
   meetings: z.array(MeetingSchema),
+  members: z.array(SeriesMemberSchema).optional(),
 });
 
 export const StoreSchema = z.object({
@@ -84,5 +97,7 @@ export type ItemStatus = z.infer<typeof ItemStatusSchema>;
 export type Item = z.infer<typeof ItemSchema>;
 export type MeetingStatus = z.infer<typeof MeetingStatusSchema>;
 export type Meeting = z.infer<typeof MeetingSchema>;
+export type MemberRole = z.infer<typeof MemberRoleSchema>;
+export type SeriesMember = z.infer<typeof SeriesMemberSchema>;
 export type Series = z.infer<typeof SeriesSchema>;
 export type Store = z.infer<typeof StoreSchema>;

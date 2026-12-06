@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAccess } from "@/lib/auth";
 import { addMeeting } from "@/lib/ingest";
-import { getSeries, saveSeries } from "@/lib/store";
+import { saveSeries } from "@/lib/store";
 import {
   jsonError,
   parseBody,
@@ -24,17 +25,17 @@ export async function POST(
     return idError;
   }
 
+  const access = await requireAccess(seriesId, "create_meeting");
+  if (!access.ok) {
+    return jsonError(access.status, access.error);
+  }
+
   const body = await parseBody(request, CreateMeetingBodySchema);
   if (!body.ok) {
     return body.response;
   }
 
-  const seriesResult = await getSeries(seriesId);
-  if (!seriesResult.ok) {
-    return storeErrorResponse(seriesResult.error);
-  }
-
-  const added = addMeeting(seriesResult.value, body.value);
+  const added = addMeeting(access.series, body.value);
   if (!added.ok) {
     return jsonError(400, added.error.message);
   }

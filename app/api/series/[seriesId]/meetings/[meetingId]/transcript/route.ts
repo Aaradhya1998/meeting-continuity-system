@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAccess } from "@/lib/auth";
 import { attachTranscript } from "@/lib/ingest";
-import { getSeries, saveSeries } from "@/lib/store";
+import { saveSeries } from "@/lib/store";
 import {
   jsonError,
   parseBody,
@@ -27,21 +28,17 @@ export async function PUT(
     return meetingIdError;
   }
 
+  const access = await requireAccess(seriesId, "save_transcript");
+  if (!access.ok) {
+    return jsonError(access.status, access.error);
+  }
+
   const body = await parseBody(request, AttachTranscriptBodySchema);
   if (!body.ok) {
     return body.response;
   }
 
-  const seriesResult = await getSeries(seriesId);
-  if (!seriesResult.ok) {
-    return storeErrorResponse(seriesResult.error);
-  }
-
-  const attached = attachTranscript(
-    seriesResult.value,
-    meetingId,
-    body.value.text
-  );
+  const attached = attachTranscript(access.series, meetingId, body.value.text);
   if (!attached.ok) {
     if (attached.error.code === "MEETING_NOT_FOUND") {
       return jsonError(404, attached.error.message);
