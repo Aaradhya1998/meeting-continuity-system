@@ -1,4 +1,5 @@
 import { applyCarryMatching } from "./carry";
+import { EXTRACTION_DEADLINE_MS, MIN_RETRY_REMAINING_MS } from "./constants";
 import {
   applyFlags,
   buildPrompt,
@@ -33,10 +34,8 @@ export type ExtractServiceResult =
 export interface ExtractMeetingOptions {
   force?: boolean;
   baseDir?: string;
+  initialSeries?: Series;
 }
-
-const EXTRACTION_DEADLINE_MS = 55_000;
-const MIN_RETRY_REMAINING_MS = 25_000;
 
 function updateMeetingInSeries(series: Series, updated: Meeting): Series {
   return {
@@ -129,28 +128,32 @@ export async function extractMeeting(
     };
   }
 
-  const { force = false, baseDir } = options;
-  const seriesResult = await getSeries(seriesId, baseDir);
-  if (!seriesResult.ok) {
-    if (seriesResult.error.code === "NOT_FOUND") {
+  const { force = false, baseDir, initialSeries } = options;
+  let series: Series;
+  if (initialSeries && initialSeries.id === seriesId) {
+    series = initialSeries;
+  } else {
+    const seriesResult = await getSeries(seriesId, baseDir);
+    if (!seriesResult.ok) {
+      if (seriesResult.error.code === "NOT_FOUND") {
+        return {
+          ok: false,
+          error: {
+            code: "SERIES_NOT_FOUND",
+            message: seriesResult.error.message,
+          },
+        };
+      }
       return {
         ok: false,
         error: {
-          code: "SERIES_NOT_FOUND",
-          message: seriesResult.error.message,
+          code: "STORAGE_ERROR",
+          message: "Failed to load series.",
         },
       };
     }
-    return {
-      ok: false,
-      error: {
-        code: "STORAGE_ERROR",
-        message: "Failed to load series.",
-      },
-    };
+    series = seriesResult.value;
   }
-
-  const series = seriesResult.value;
   const meeting = series.meetings.find((m) => m.id === meetingId);
   if (!meeting) {
     return {

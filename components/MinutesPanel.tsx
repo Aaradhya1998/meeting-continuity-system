@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import type { Item, ItemFlag, ItemType, MeetingStatus } from "@/lib/schema";
 import { Button } from "./Button";
 
@@ -79,6 +80,17 @@ export function MinutesPanel({
   onSelectSourceLines,
   canExtract = true,
 }: MinutesPanelProps) {
+  const groupedItems = useMemo(() => {
+    const map = new Map<ItemType, Item[]>();
+    for (const { type } of SECTION_ORDER) {
+      map.set(type, []);
+    }
+    for (const item of items) {
+      map.get(item.type)?.push(item);
+    }
+    return map;
+  }, [items]);
+
   function handleSourceClick(lines: number[]) {
     onSelectSourceLines(lines);
     const first = Math.min(...lines);
@@ -140,7 +152,7 @@ export function MinutesPanel({
       {items.length > 0 && (
         <div className="space-y-6">
           {SECTION_ORDER.map(({ type, heading }) => {
-            const group = items.filter((item) => item.type === type);
+            const group = groupedItems.get(type) ?? [];
             if (group.length === 0) return null;
 
             return (

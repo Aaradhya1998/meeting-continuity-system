@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAccess } from "@/lib/auth";
 import { extractMeeting } from "@/lib/extract-service";
-import { jsonError, validateIdParam } from "../../../../../_helpers";
+import { requireSeriesAccess } from "@/lib/route-guard";
+import { jsonError } from "../../../../../_helpers";
 
 // 60 seconds is the Vercel Hobby plan limit and may be raised on higher plans.
 export const maxDuration = 60;
@@ -16,19 +16,13 @@ export async function POST(
   context: { params: Promise<{ seriesId: string; meetingId: string }> }
 ) {
   const { seriesId, meetingId } = await context.params;
-  const seriesIdError = validateIdParam(seriesId, "series ID");
-  if (seriesIdError) {
-    return seriesIdError;
+  const guard = await requireSeriesAccess(seriesId, "extract", [
+    { id: meetingId, label: "meeting ID" },
+  ]);
+  if (!guard.ok) {
+    return guard.response;
   }
-  const meetingIdError = validateIdParam(meetingId, "meeting ID");
-  if (meetingIdError) {
-    return meetingIdError;
-  }
-
-  const access = await requireAccess(seriesId, "extract");
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
-  }
+  const access = guard.access;
 
   let force = false;
   const rawBody = await request.text();
@@ -46,7 +40,10 @@ export async function POST(
     force = parsed.data.force ?? false;
   }
 
-  const result = await extractMeeting(seriesId, meetingId, { force });
+  const result = await extractMeeting(seriesId, meetingId, {
+    force,
+    initialSeries: access.series,
+  });
   if (!result.ok) {
     console.error(`[extract] route_failure reason=${result.error.code}`);
     switch (result.error.code) {

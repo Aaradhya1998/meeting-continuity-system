@@ -1,16 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { upsertSeriesMember } from "@/lib/access";
-import { requireAccess } from "@/lib/auth";
 import { inviteOrFindUser } from "@/lib/auth-admin";
+import { requireSeriesAccess } from "@/lib/route-guard";
 import { MemberRoleSchema } from "@/lib/schema";
 import { saveSeries } from "@/lib/store";
-import {
-  jsonError,
-  parseBody,
-  storeErrorResponse,
-  validateIdParam,
-} from "../../../_helpers";
+import { jsonError, parseBody, storeErrorResponse } from "../../../_helpers";
 
 const UpsertMemberBodySchema = z.object({
   email: z.string().trim().email(),
@@ -22,17 +17,12 @@ export async function GET(
   context: { params: Promise<{ seriesId: string }> }
 ) {
   const { seriesId } = await context.params;
-  const idError = validateIdParam(seriesId, "series ID");
-  if (idError) {
-    return idError;
+  const guard = await requireSeriesAccess(seriesId, "manage_members");
+  if (!guard.ok) {
+    return guard.response;
   }
 
-  const access = await requireAccess(seriesId, "manage_members");
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
-  }
-
-  return NextResponse.json({ members: access.series.members ?? [] });
+  return NextResponse.json({ members: guard.access.series.members ?? [] });
 }
 
 export async function POST(
@@ -40,14 +30,9 @@ export async function POST(
   context: { params: Promise<{ seriesId: string }> }
 ) {
   const { seriesId } = await context.params;
-  const idError = validateIdParam(seriesId, "series ID");
-  if (idError) {
-    return idError;
-  }
-
-  const access = await requireAccess(seriesId, "manage_members");
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
+  const guard = await requireSeriesAccess(seriesId, "manage_members");
+  if (!guard.ok) {
+    return guard.response;
   }
 
   const body = await parseBody(request, UpsertMemberBodySchema);
@@ -57,7 +42,7 @@ export async function POST(
 
   const normalizedEmail = body.value.email.toLowerCase();
   const updated = upsertSeriesMember(
-    access.series,
+    guard.access.series,
     normalizedEmail,
     body.value.role
   );

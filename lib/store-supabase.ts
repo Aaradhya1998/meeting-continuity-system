@@ -103,37 +103,10 @@ function createSupabaseClient():
 function assembleSeries(
   seriesRow: SeriesRow,
   meetingRows: MeetingRow[],
-  itemRows: ItemRow[],
+  itemsByMeeting: Map<string, unknown[]>,
   memberRows: MemberRow[],
   teamLinkRows: TeamLinkRow[]
 ): unknown {
-  const itemsByMeeting = new Map<string, unknown[]>();
-  for (const row of itemRows) {
-    const list = itemsByMeeting.get(row.meeting_id) ?? [];
-    list.push({
-      id: row.id,
-      type: row.type,
-      text: row.text,
-      ...(row.owner !== null ? { owner: row.owner } : {}),
-      ...(row.due_date !== null ? { dueDate: row.due_date } : {}),
-      sourceLines: row.source_lines,
-      linkStatus: row.link_status,
-      flags: row.flags,
-      status: row.status,
-      firstSeenMeetingId: row.first_seen_meeting_id,
-      ...(row.superseded_by !== null
-        ? { supersededBy: row.superseded_by }
-        : {}),
-      ...(row.superseded_meeting_id !== null
-        ? { supersededMeetingId: row.superseded_meeting_id }
-        : {}),
-      ...(row.suggested_done_by !== null
-        ? { suggestedDoneBy: row.suggested_done_by }
-        : {}),
-    });
-    itemsByMeeting.set(row.meeting_id, list);
-  }
-
   const meetings = meetingRows.map((m) => ({
     id: m.id,
     date: m.date,
@@ -162,15 +135,135 @@ function assembleSeries(
   };
 }
 
+function groupItemsByMeeting(itemRows: ItemRow[]): Map<string, unknown[]> {
+  const itemsByMeeting = new Map<string, unknown[]>();
+  for (const row of itemRows) {
+    const list = itemsByMeeting.get(row.meeting_id) ?? [];
+    list.push({
+      id: row.id,
+      type: row.type,
+      text: row.text,
+      ...(row.owner !== null ? { owner: row.owner } : {}),
+      ...(row.due_date !== null ? { dueDate: row.due_date } : {}),
+      sourceLines: row.source_lines,
+      linkStatus: row.link_status,
+      flags: row.flags,
+      status: row.status,
+      firstSeenMeetingId: row.first_seen_meeting_id,
+      ...(row.superseded_by !== null
+        ? { supersededBy: row.superseded_by }
+        : {}),
+      ...(row.superseded_meeting_id !== null
+        ? { supersededMeetingId: row.superseded_meeting_id }
+        : {}),
+      ...(row.suggested_done_by !== null
+        ? { suggestedDoneBy: row.suggested_done_by }
+        : {}),
+    });
+    itemsByMeeting.set(row.meeting_id, list);
+  }
+  return itemsByMeeting;
+}
+
+const ITEM_SELECT_COLUMNS =
+  "id, meeting_id, type, text, owner, due_date, source_lines, link_status, flags, status, first_seen_meeting_id, superseded_by, superseded_meeting_id, suggested_done_by";
+
+interface LoadedSeriesRows {
+  seriesRow: SeriesRow | null;
+  meetingRows: MeetingRow[];
+  itemRows: ItemRow[];
+  memberRows: MemberRow[];
+  teamLinkRows: TeamLinkRow[];
+}
+
+async function loadSeriesRows(
+  client: SupabaseClient,
+  id: string
+): Promise<StoreResult<LoadedSeriesRows>> {
+  const [seriesRes, meetingsRes, membersRes, linksRes] = await Promise.all([
+    client.from("series").select("id, name").eq("id", id).maybeSingle(),
+    client
+      .from("meetings")
+      .select("id, series_id, title, date, status, transcript_lines")
+      .eq("series_id", id)
+      .order("date", { ascending: true }),
+    client
+      .from("series_members")
+      .select("series_id, email, role")
+      .eq("series_id", id),
+    client
+      .from("series_team_links")
+      .select("series_id, team_id, role")
+      .eq("series_id", id),
+  ]);
+
+  if (seriesRes.error) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load series." },
+    };
+  }
+  if (meetingsRes.error) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load meetings." },
+    };
+  }
+  if (membersRes.error) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load members." },
+    };
+  }
+  if (linksRes.error) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load team links." },
+    };
+  }
+
+  const meetingRows = (meetingsRes.data ?? []) as MeetingRow[];
+  let itemRows: ItemRow[] = [];
+
+  if (seriesRes.data && meetingRows.length > 0) {
+    const meetingIds = meetingRows.map((m) => String(m.id));
+    const itemsRes = await client
+      .from("items")
+      .select(ITEM_SELECT_COLUMNS)
+      .in("meeting_id", meetingIds);
+
+    if (itemsRes.error) {
+      return {
+        ok: false,
+        error: { code: "READ_ERROR", message: "Failed to load items." },
+      };
+    }
+    itemRows = (itemsRes.data ?? []) as ItemRow[];
+  }
+
+  return {
+    ok: true,
+    value: {
+      seriesRow: (seriesRes.data as SeriesRow | null) ?? null,
+      meetingRows,
+      itemRows,
+      memberRows: (membersRes.data ?? []) as MemberRow[],
+      teamLinkRows: (linksRes.data ?? []) as TeamLinkRow[],
+    },
+  };
+}
+
 export async function readStore(
   _baseDir?: string
 ): Promise<StoreResult<Store>> {
-  const seriesResult = await listSeries();
+  void _baseDir;
+  const [seriesResult, teamsResult] = await Promise.all([
+    listSeries(),
+    listTeams(),
+  ]);
   if (!seriesResult.ok) {
     return seriesResult;
   }
-
-  const teamsResult = await listTeams();
   if (!teamsResult.ok) {
     return teamsResult;
   }
@@ -197,6 +290,7 @@ export async function writeStore(
   store: Store,
   _baseDir?: string
 ): Promise<StoreResult<Store>> {
+  void _baseDir;
   const parsed = StoreSchema.safeParse(store);
   if (!parsed.success) {
     return {
@@ -256,6 +350,7 @@ export async function getSeries(
   id: string,
   _baseDir?: string
 ): Promise<StoreResult<Series>> {
+  void _baseDir;
   if (!isValidId(id)) {
     return {
       ok: false,
@@ -270,21 +365,14 @@ export async function getSeries(
   if (!clientResult.ok) {
     return clientResult.result;
   }
-  const client = clientResult.client;
 
-  const { data: seriesRow, error: seriesError } = await client
-    .from("series")
-    .select("id, name")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (seriesError) {
-    return {
-      ok: false,
-      error: { code: "READ_ERROR", message: "Failed to load series." },
-    };
+  const loaded = await loadSeriesRows(clientResult.client, id);
+  if (!loaded.ok) {
+    return loaded;
   }
 
+  const { seriesRow, meetingRows, itemRows, memberRows, teamLinkRows } =
+    loaded.value;
   if (!seriesRow) {
     return {
       ok: false,
@@ -292,69 +380,12 @@ export async function getSeries(
     };
   }
 
-  const { data: meetingRows, error: meetingsError } = await client
-    .from("meetings")
-    .select("id, series_id, title, date, status, transcript_lines")
-    .eq("series_id", id)
-    .order("date", { ascending: true });
-
-  if (meetingsError) {
-    return {
-      ok: false,
-      error: { code: "READ_ERROR", message: "Failed to load meetings." },
-    };
-  }
-
-  const meetingIds = (meetingRows ?? []).map((m) => String(m.id));
-  let itemRows: ItemRow[] = [];
-
-  if (meetingIds.length > 0) {
-    const { data: fetchedItems, error: itemsError } = await client
-      .from("items")
-      .select(
-        "id, meeting_id, type, text, owner, due_date, source_lines, link_status, flags, status, first_seen_meeting_id, superseded_by, superseded_meeting_id, suggested_done_by"
-      )
-      .in("meeting_id", meetingIds);
-
-    if (itemsError) {
-      return {
-        ok: false,
-        error: { code: "READ_ERROR", message: "Failed to load items." },
-      };
-    }
-    itemRows = (fetchedItems ?? []) as ItemRow[];
-  }
-
-  const { data: memberRows, error: membersError } = await client
-    .from("series_members")
-    .select("series_id, email, role")
-    .eq("series_id", id);
-
-  if (membersError) {
-    return {
-      ok: false,
-      error: { code: "READ_ERROR", message: "Failed to load members." },
-    };
-  }
-
-  const { data: teamLinkRows, error: linksError } = await client
-    .from("series_team_links")
-    .select("series_id, team_id, role")
-    .eq("series_id", id);
-
-  if (linksError) {
-    return {
-      ok: false,
-      error: { code: "READ_ERROR", message: "Failed to load team links." },
-    };
-  }
-
   const assembled = assembleSeries(
-    seriesRow as SeriesRow,
-    (meetingRows ?? []) as MeetingRow[],
-    itemRows,
-    (memberRows ?? []) as MemberRow[],
-    (teamLinkRows ?? []) as TeamLinkRow[]
+    seriesRow,
+    meetingRows,
+    groupItemsByMeeting(itemRows),
+    memberRows,
+    teamLinkRows
   );
   const parsed = SeriesSchema.safeParse(assembled);
   if (!parsed.success) {
@@ -370,26 +401,25 @@ export async function getSeries(
   return { ok: true, value: parsed.data };
 }
 
+function meetingRowChanged(existing: MeetingRow, next: Meeting): boolean {
+  return (
+    existing.title !== next.title ||
+    existing.date !== next.date ||
+    existing.status !== next.status ||
+    JSON.stringify(existing.transcript_lines) !==
+      JSON.stringify(next.transcriptLines)
+  );
+}
+
 async function syncMeetings(
   client: SupabaseClient,
   seriesId: string,
   meetings: Meeting[],
+  existingMeetings: MeetingRow[],
   now: string
 ): Promise<StoreResult<true>> {
-  const { data: existingMeetings, error: listError } = await client
-    .from("meetings")
-    .select("id")
-    .eq("series_id", seriesId);
-
-  if (listError) {
-    return {
-      ok: false,
-      error: { code: "WRITE_ERROR", message: "Failed to read meetings." },
-    };
-  }
-
   const keepIds = new Set(meetings.map((m) => m.id));
-  const deleteIds = (existingMeetings ?? [])
+  const deleteIds = existingMeetings
     .map((row) => String(row.id))
     .filter((id) => !keepIds.has(id));
 
@@ -406,8 +436,13 @@ async function syncMeetings(
     }
   }
 
-  if (meetings.length > 0) {
-    const meetingRows = meetings.map((m) => ({
+  const existingById = new Map(existingMeetings.map((row) => [row.id, row]));
+  const changedRows = meetings
+    .filter((m) => {
+      const prev = existingById.get(m.id);
+      return !prev || meetingRowChanged(prev, m);
+    })
+    .map((m) => ({
       id: m.id,
       series_id: seriesId,
       title: m.title,
@@ -417,9 +452,10 @@ async function syncMeetings(
       updated_at: now,
     }));
 
+  if (changedRows.length > 0) {
     const { error: upsertError } = await client
       .from("meetings")
-      .upsert(meetingRows, { onConflict: "id" });
+      .upsert(changedRows, { onConflict: "id" });
 
     if (upsertError) {
       return {
@@ -432,82 +468,126 @@ async function syncMeetings(
   return { ok: true, value: true };
 }
 
+function itemRowChanged(
+  existing: ItemRow,
+  meetingId: string,
+  next: Item
+): boolean {
+  return (
+    existing.meeting_id !== meetingId ||
+    existing.type !== next.type ||
+    existing.text !== next.text ||
+    existing.owner !== (next.owner ?? null) ||
+    existing.due_date !== (next.dueDate ?? null) ||
+    existing.link_status !== next.linkStatus ||
+    existing.status !== next.status ||
+    existing.first_seen_meeting_id !== next.firstSeenMeetingId ||
+    existing.superseded_by !== (next.supersededBy ?? null) ||
+    existing.superseded_meeting_id !== (next.supersededMeetingId ?? null) ||
+    JSON.stringify(existing.source_lines) !==
+      JSON.stringify(next.sourceLines) ||
+    JSON.stringify(existing.flags) !== JSON.stringify(next.flags) ||
+    JSON.stringify(existing.suggested_done_by ?? null) !==
+      JSON.stringify(next.suggestedDoneBy ?? null)
+  );
+}
+
 async function syncItems(
   client: SupabaseClient,
   meetings: Meeting[],
+  existingItems: ItemRow[],
   now: string
 ): Promise<StoreResult<true>> {
-  for (const meeting of meetings) {
-    const { data: existingItems, error: listError } = await client
-      .from("items")
-      .select("id")
-      .eq("meeting_id", meeting.id);
+  const desired = meetings.flatMap((meeting) =>
+    meeting.items.map((item) => ({ meetingId: meeting.id, item }))
+  );
+  const keepIds = new Set(desired.map((entry) => entry.item.id));
+  const deleteIds = existingItems
+    .map((row) => String(row.id))
+    .filter((id) => !keepIds.has(id));
 
-    if (listError) {
+  if (deleteIds.length > 0) {
+    const { error: delError } = await client
+      .from("items")
+      .delete()
+      .in("id", deleteIds);
+    if (delError) {
       return {
         ok: false,
-        error: { code: "WRITE_ERROR", message: "Failed to read items." },
+        error: { code: "WRITE_ERROR", message: "Failed to delete items." },
       };
     }
+  }
 
-    const keepIds = new Set(meeting.items.map((item: Item) => item.id));
-    const deleteIds = (existingItems ?? [])
-      .map((row) => String(row.id))
-      .filter((id) => !keepIds.has(id));
+  const existingById = new Map(existingItems.map((row) => [row.id, row]));
+  const changedRows = desired
+    .filter(({ meetingId, item }) => {
+      const prev = existingById.get(item.id);
+      return !prev || itemRowChanged(prev, meetingId, item);
+    })
+    .map(({ meetingId, item }) => ({
+      id: item.id,
+      meeting_id: meetingId,
+      type: item.type,
+      text: item.text,
+      owner: item.owner ?? null,
+      due_date: item.dueDate ?? null,
+      source_lines: item.sourceLines,
+      link_status: item.linkStatus,
+      flags: item.flags,
+      status: item.status,
+      first_seen_meeting_id: item.firstSeenMeetingId,
+      superseded_by: item.supersededBy ?? null,
+      superseded_meeting_id: item.supersededMeetingId ?? null,
+      suggested_done_by: item.suggestedDoneBy ?? null,
+      updated_at: now,
+    }));
 
-    if (deleteIds.length > 0) {
-      const { error: delError } = await client
-        .from("items")
-        .delete()
-        .in("id", deleteIds);
-      if (delError) {
-        return {
-          ok: false,
-          error: { code: "WRITE_ERROR", message: "Failed to delete items." },
-        };
-      }
-    }
+  if (changedRows.length > 0) {
+    const { error: upsertError } = await client
+      .from("items")
+      .upsert(changedRows, { onConflict: "id" });
 
-    if (meeting.items.length > 0) {
-      const itemRows = meeting.items.map((item: Item) => ({
-        id: item.id,
-        meeting_id: meeting.id,
-        type: item.type,
-        text: item.text,
-        owner: item.owner ?? null,
-        due_date: item.dueDate ?? null,
-        source_lines: item.sourceLines,
-        link_status: item.linkStatus,
-        flags: item.flags,
-        status: item.status,
-        first_seen_meeting_id: item.firstSeenMeetingId,
-        superseded_by: item.supersededBy ?? null,
-        superseded_meeting_id: item.supersededMeetingId ?? null,
-        suggested_done_by: item.suggestedDoneBy ?? null,
-        updated_at: now,
-      }));
-
-      const { error: upsertError } = await client
-        .from("items")
-        .upsert(itemRows, { onConflict: "id" });
-
-      if (upsertError) {
-        return {
-          ok: false,
-          error: { code: "WRITE_ERROR", message: "Failed to save items." },
-        };
-      }
+    if (upsertError) {
+      return {
+        ok: false,
+        error: { code: "WRITE_ERROR", message: "Failed to save items." },
+      };
     }
   }
 
   return { ok: true, value: true };
 }
 
+function samePairSet(
+  a: Array<[string, string]>,
+  b: Array<[string, string]>
+): boolean {
+  if (a.length !== b.length) return false;
+  const sortKey = (pair: [string, string]) => `${pair[0]}:${pair[1]}`;
+  const sortedA = a.map(sortKey).sort();
+  const sortedB = b.map(sortKey).sort();
+  return sortedA.every((val, idx) => val === sortedB[idx]);
+}
+
 async function syncMembers(
   client: SupabaseClient,
   seriesId: string,
-  members: Series["members"]
+  members: Series["members"],
+  existingMembers: MemberRow[]
 ): Promise<StoreResult<true>> {
+  const nextPairs: Array<[string, string]> = (members ?? []).map((m) => [
+    m.email.toLowerCase(),
+    m.role,
+  ]);
+  const prevPairs: Array<[string, string]> = existingMembers.map((m) => [
+    m.email.toLowerCase(),
+    m.role,
+  ]);
+  if (samePairSet(prevPairs, nextPairs)) {
+    return { ok: true, value: true };
+  }
+
   const { error: delError } = await client
     .from("series_members")
     .delete()
@@ -545,8 +625,21 @@ async function syncMembers(
 async function syncTeamLinks(
   client: SupabaseClient,
   seriesId: string,
-  teamLinks: Series["teamLinks"]
+  teamLinks: Series["teamLinks"],
+  existingLinks: TeamLinkRow[]
 ): Promise<StoreResult<true>> {
+  const nextPairs: Array<[string, string]> = (teamLinks ?? []).map((l) => [
+    l.teamId,
+    l.role,
+  ]);
+  const prevPairs: Array<[string, string]> = existingLinks.map((l) => [
+    l.team_id,
+    l.role,
+  ]);
+  if (samePairSet(prevPairs, nextPairs)) {
+    return { ok: true, value: true };
+  }
+
   const { error: delError } = await client
     .from("series_team_links")
     .delete()
@@ -585,6 +678,7 @@ export async function saveSeries(
   series: Series,
   _baseDir?: string
 ): Promise<StoreResult<Series>> {
+  void _baseDir;
   if (!isValidId(series.id)) {
     return {
       ok: false,
@@ -611,35 +705,52 @@ export async function saveSeries(
     return clientResult.result;
   }
   const client = clientResult.client;
+
+  const existingResult = await loadSeriesRows(client, parsedSeries.data.id);
+  if (!existingResult.ok) {
+    return existingResult;
+  }
+  const existing = existingResult.value;
   const now = new Date().toISOString();
 
   // Order: series -> meetings -> items
-  const { error: seriesError } = await client.from("series").upsert(
-    {
-      id: parsedSeries.data.id,
-      name: parsedSeries.data.name,
-      updated_at: now,
-    },
-    { onConflict: "id" }
-  );
-  if (seriesError) {
-    return {
-      ok: false,
-      error: { code: "WRITE_ERROR", message: "Failed to save series." },
-    };
+  if (
+    !existing.seriesRow ||
+    existing.seriesRow.name !== parsedSeries.data.name
+  ) {
+    const { error: seriesError } = await client.from("series").upsert(
+      {
+        id: parsedSeries.data.id,
+        name: parsedSeries.data.name,
+        updated_at: now,
+      },
+      { onConflict: "id" }
+    );
+    if (seriesError) {
+      return {
+        ok: false,
+        error: { code: "WRITE_ERROR", message: "Failed to save series." },
+      };
+    }
   }
 
   const meetingsResult = await syncMeetings(
     client,
     parsedSeries.data.id,
     parsedSeries.data.meetings,
+    existing.meetingRows,
     now
   );
   if (!meetingsResult.ok) {
     return meetingsResult;
   }
 
-  const itemsResult = await syncItems(client, parsedSeries.data.meetings, now);
+  const itemsResult = await syncItems(
+    client,
+    parsedSeries.data.meetings,
+    existing.itemRows,
+    now
+  );
   if (!itemsResult.ok) {
     return itemsResult;
   }
@@ -647,7 +758,8 @@ export async function saveSeries(
   const membersResult = await syncMembers(
     client,
     parsedSeries.data.id,
-    parsedSeries.data.members
+    parsedSeries.data.members,
+    existing.memberRows
   );
   if (!membersResult.ok) {
     return membersResult;
@@ -656,7 +768,8 @@ export async function saveSeries(
   const linksResult = await syncTeamLinks(
     client,
     parsedSeries.data.id,
-    parsedSeries.data.teamLinks
+    parsedSeries.data.teamLinks,
+    existing.teamLinkRows
   );
   if (!linksResult.ok) {
     return linksResult;
@@ -668,6 +781,7 @@ export async function saveSeries(
 export async function listSeries(
   _baseDir?: string
 ): Promise<StoreResult<Series[]>> {
+  void _baseDir;
   const clientResult = createSupabaseClient();
   if (!clientResult.ok) {
     return clientResult.result;
@@ -691,28 +805,49 @@ export async function listSeries(
   }
 
   const seriesIds = seriesRows.map((s) => String(s.id));
-  const { data: meetingRows, error: meetingsError } = await client
-    .from("meetings")
-    .select("id, series_id, title, date, status, transcript_lines")
-    .in("series_id", seriesIds)
-    .order("date", { ascending: true });
+  const [meetingsRes, membersRes, linksRes] = await Promise.all([
+    client
+      .from("meetings")
+      .select("id, series_id, title, date, status, transcript_lines")
+      .in("series_id", seriesIds)
+      .order("date", { ascending: true }),
+    client
+      .from("series_members")
+      .select("series_id, email, role")
+      .in("series_id", seriesIds),
+    client
+      .from("series_team_links")
+      .select("series_id, team_id, role")
+      .in("series_id", seriesIds),
+  ]);
 
-  if (meetingsError) {
+  if (meetingsRes.error) {
     return {
       ok: false,
       error: { code: "READ_ERROR", message: "Failed to load meetings." },
     };
   }
+  if (membersRes.error) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load members." },
+    };
+  }
+  if (linksRes.error) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load team links." },
+    };
+  }
 
-  const meetingIds = (meetingRows ?? []).map((m) => String(m.id));
+  const meetingRows = (meetingsRes.data ?? []) as MeetingRow[];
+  const meetingIds = meetingRows.map((m) => String(m.id));
   let itemRows: ItemRow[] = [];
 
   if (meetingIds.length > 0) {
     const { data: fetchedItems, error: itemsError } = await client
       .from("items")
-      .select(
-        "id, meeting_id, type, text, owner, due_date, source_lines, link_status, flags, status, first_seen_meeting_id, superseded_by, superseded_meeting_id, suggested_done_by"
-      )
+      .select(ITEM_SELECT_COLUMNS)
       .in("meeting_id", meetingIds);
 
     if (itemsError) {
@@ -724,46 +859,23 @@ export async function listSeries(
     itemRows = (fetchedItems ?? []) as ItemRow[];
   }
 
-  const { data: memberRows, error: membersError } = await client
-    .from("series_members")
-    .select("series_id, email, role")
-    .in("series_id", seriesIds);
-
-  if (membersError) {
-    return {
-      ok: false,
-      error: { code: "READ_ERROR", message: "Failed to load members." },
-    };
-  }
-
-  const { data: teamLinkRows, error: linksError } = await client
-    .from("series_team_links")
-    .select("series_id, team_id, role")
-    .in("series_id", seriesIds);
-
-  if (linksError) {
-    return {
-      ok: false,
-      error: { code: "READ_ERROR", message: "Failed to load team links." },
-    };
-  }
-
+  const itemsByMeeting = groupItemsByMeeting(itemRows);
   const meetingsBySeries = new Map<string, MeetingRow[]>();
-  for (const m of (meetingRows ?? []) as MeetingRow[]) {
+  for (const m of meetingRows) {
     const list = meetingsBySeries.get(m.series_id) ?? [];
     list.push(m);
     meetingsBySeries.set(m.series_id, list);
   }
 
   const membersBySeries = new Map<string, MemberRow[]>();
-  for (const mem of (memberRows ?? []) as MemberRow[]) {
+  for (const mem of (membersRes.data ?? []) as MemberRow[]) {
     const list = membersBySeries.get(mem.series_id) ?? [];
     list.push(mem);
     membersBySeries.set(mem.series_id, list);
   }
 
   const linksBySeries = new Map<string, TeamLinkRow[]>();
-  for (const link of (teamLinkRows ?? []) as TeamLinkRow[]) {
+  for (const link of (linksRes.data ?? []) as TeamLinkRow[]) {
     const list = linksBySeries.get(link.series_id) ?? [];
     list.push(link);
     linksBySeries.set(link.series_id, list);
@@ -774,7 +886,7 @@ export async function listSeries(
     const assembled = assembleSeries(
       s,
       meetingsBySeries.get(s.id) ?? [],
-      itemRows,
+      itemsByMeeting,
       membersBySeries.get(s.id) ?? [],
       linksBySeries.get(s.id) ?? []
     );
@@ -799,6 +911,7 @@ export async function applyReconciliationToStore(
   input: ConfirmReconcileInput,
   _baseDir?: string
 ): Promise<StoreResult<Series>> {
+  void _baseDir;
   if (!isValidId(seriesId) || !isValidId(input.itemId)) {
     return {
       ok: false,
@@ -843,6 +956,7 @@ export async function applyReconciliationToStore(
 export async function listTeams(
   _baseDir?: string
 ): Promise<StoreResult<Team[]>> {
+  void _baseDir;
   const clientResult = createSupabaseClient();
   if (!clientResult.ok) {
     return clientResult.result;
@@ -914,6 +1028,7 @@ export async function getTeam(
   id: string,
   _baseDir?: string
 ): Promise<StoreResult<Team>> {
+  void _baseDir;
   if (!isValidId(id)) {
     return {
       ok: false,
@@ -927,42 +1042,40 @@ export async function getTeam(
   }
   const client = clientResult.client;
 
-  const { data: teamRow, error: teamError } = await client
-    .from("teams")
-    .select("id, name")
-    .eq("id", id)
-    .maybeSingle();
+  const [teamRes, membersRes] = await Promise.all([
+    client.from("teams").select("id, name").eq("id", id).maybeSingle(),
+    client
+      .from("team_members")
+      .select("team_id, email, role")
+      .eq("team_id", id),
+  ]);
 
-  if (teamError) {
+  if (teamRes.error) {
     return {
       ok: false,
       error: { code: "READ_ERROR", message: "Failed to load team." },
     };
   }
 
-  if (!teamRow) {
+  if (!teamRes.data) {
     return {
       ok: false,
       error: { code: "NOT_FOUND", message: `Team "${id}" was not found.` },
     };
   }
 
-  const { data: memberRows, error: membersError } = await client
-    .from("team_members")
-    .select("team_id, email, role")
-    .eq("team_id", id);
-
-  if (membersError) {
+  if (membersRes.error) {
     return {
       ok: false,
       error: { code: "READ_ERROR", message: "Failed to load team members." },
     };
   }
 
+  const teamRow = teamRes.data as TeamRow;
   const parsed = TeamSchema.safeParse({
-    id: (teamRow as TeamRow).id,
-    name: (teamRow as TeamRow).name,
-    members: ((memberRows ?? []) as TeamMemberRow[]).map((m) => ({
+    id: teamRow.id,
+    name: teamRow.name,
+    members: ((membersRes.data ?? []) as TeamMemberRow[]).map((m) => ({
       email: m.email,
       role: m.role,
     })),
@@ -984,6 +1097,7 @@ export async function saveTeam(
   team: Team,
   _baseDir?: string
 ): Promise<StoreResult<Team>> {
+  void _baseDir;
   if (!isValidId(team.id)) {
     return {
       ok: false,
@@ -1059,6 +1173,7 @@ export async function deleteTeam(
   id: string,
   _baseDir?: string
 ): Promise<StoreResult<true>> {
+  void _baseDir;
   if (!isValidId(id)) {
     return {
       ok: false,

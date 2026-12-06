@@ -77,20 +77,27 @@ export function buildBrief(series: Series, asOfDate?: string): Brief {
     }
   }
 
-  const agendaEntries = buildAgenda(series);
-  const openActions = agendaEntries.filter((entry) => entry.type === "action");
-  const overdue = openActions.filter(
-    (entry) => entry.dueDate !== null && entry.dueDate < resolvedAsOfDate
-  );
+  const agendaEntries = buildAgenda(series, sortedMeetings);
+  const openActions: AgendaEntry[] = [];
+  const overdue: AgendaEntry[] = [];
+  const flagsToResolve: BriefFlagEntry[] = [];
 
-  const flagsToResolve: BriefFlagEntry[] = agendaEntries
-    .filter((entry) => entry.flags.some((flag) => RESOLVABLE_FLAGS.has(flag)))
-    .map((entry) => ({
-      ...entry,
-      flagLabels: entry.flags
-        .filter((flag) => RESOLVABLE_FLAGS.has(flag))
-        .map((flag) => BRIEF_FLAG_LABELS[flag]),
-    }));
+  for (const entry of agendaEntries) {
+    if (entry.type === "action") {
+      openActions.push(entry);
+      if (entry.dueDate !== null && entry.dueDate < resolvedAsOfDate) {
+        overdue.push(entry);
+      }
+    }
+
+    const resolvable = entry.flags.filter((flag) => RESOLVABLE_FLAGS.has(flag));
+    if (resolvable.length > 0) {
+      flagsToResolve.push({
+        ...entry,
+        flagLabels: resolvable.map((flag) => BRIEF_FLAG_LABELS[flag]),
+      });
+    }
+  }
 
   return {
     asOfDate: resolvedAsOfDate,

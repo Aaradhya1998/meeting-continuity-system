@@ -1,6 +1,7 @@
+import { MAX_TRANSCRIPT_CHARS } from "./constants";
 import type { TranscriptLine } from "./schema";
 
-export const MAX_TRANSCRIPT_CHARS = 200_000;
+export { MAX_TRANSCRIPT_CHARS };
 
 export type TextError = {
   code: "TRANSCRIPT_TOO_LARGE";

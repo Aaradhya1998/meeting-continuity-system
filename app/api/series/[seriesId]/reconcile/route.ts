@@ -1,25 +1,19 @@
 import { NextResponse } from "next/server";
-import { requireAccess } from "@/lib/auth";
 import { findReversals, findSuggestedClosures } from "@/lib/reconcile";
-import { jsonError, validateIdParam } from "../../../_helpers";
+import { requireSeriesAccess } from "@/lib/route-guard";
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ seriesId: string }> }
 ) {
   const { seriesId } = await context.params;
-  const idError = validateIdParam(seriesId, "series ID");
-  if (idError) {
-    return idError;
+  const guard = await requireSeriesAccess(seriesId, "view");
+  if (!guard.ok) {
+    return guard.response;
   }
 
-  const access = await requireAccess(seriesId, "view");
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
-  }
-
-  const reversals = findReversals(access.series);
-  const closures = findSuggestedClosures(access.series);
+  const reversals = findReversals(guard.access.series);
+  const closures = findSuggestedClosures(guard.access.series);
 
   return NextResponse.json({
     reversals: reversals.ok ? reversals.value : [],

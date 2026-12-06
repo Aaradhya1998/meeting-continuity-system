@@ -105,7 +105,8 @@ export function buildBriefingFacts(series: Series): BriefingFacts {
   }> = [];
   const supersededDecisions: BriefingSupersededDecision[] = [];
 
-  for (const meeting of [...sortedMeetings].reverse()) {
+  for (let i = sortedMeetings.length - 1; i >= 0; i -= 1) {
+    const meeting = sortedMeetings[i];
     for (const item of meeting.items) {
       if (item.type !== "decision") {
         continue;
@@ -120,21 +121,23 @@ export function buildBriefingFacts(series: Series): BriefingFacts {
           supersededByMeetingTitle:
             replacement?.meetingTitle ?? "a later meeting",
         });
-      } else if (reversalMap.has(item.id)) {
-        const rev = reversalMap.get(item.id)!;
-        supersededDecisions.push({
-          text: item.text,
-          meetingTitle: meeting.title,
-          supersededByText: rev.byText,
-          supersededByMeetingTitle: rev.byMeetingTitle,
-        });
       } else {
-        rawDecisions.push({
-          text: item.text,
-          meetingId: meeting.id,
-          meetingTitle: meeting.title,
-          meetingDate: meeting.date,
-        });
+        const rev = reversalMap.get(item.id);
+        if (rev) {
+          supersededDecisions.push({
+            text: item.text,
+            meetingTitle: meeting.title,
+            supersededByText: rev.byText,
+            supersededByMeetingTitle: rev.byMeetingTitle,
+          });
+        } else {
+          rawDecisions.push({
+            text: item.text,
+            meetingId: meeting.id,
+            meetingTitle: meeting.title,
+            meetingDate: meeting.date,
+          });
+        }
       }
     }
   }

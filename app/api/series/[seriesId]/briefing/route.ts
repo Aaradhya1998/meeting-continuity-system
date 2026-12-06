@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { can } from "@/lib/access";
-import { requireAccess } from "@/lib/auth";
 import {
   buildGeminiPrompt,
   renderDeterministicBriefing,
@@ -8,7 +7,8 @@ import {
 } from "@/lib/briefing";
 import { buildBriefingFacts } from "@/lib/briefing-facts";
 import { generateGeminiText } from "@/lib/llm";
-import { jsonError, validateIdParam } from "../../../_helpers";
+import { requireSeriesAccess } from "@/lib/route-guard";
+import { jsonError } from "../../../_helpers";
 
 // 60 seconds is the Vercel Hobby plan limit and may be raised on higher plans.
 export const maxDuration = 60;
@@ -18,21 +18,17 @@ export async function GET(
   context: { params: Promise<{ seriesId: string }> }
 ) {
   const { seriesId } = await context.params;
-  const idError = validateIdParam(seriesId, "series ID");
-  if (idError) {
-    return idError;
-  }
-
   const rawMode = new URL(request.url).searchParams.get("mode");
   if (rawMode !== null && rawMode !== "deterministic" && rawMode !== "ai") {
     return jsonError(400, "Query parameter mode must be deterministic or ai.");
   }
   const mode = rawMode ?? "deterministic";
 
-  const access = await requireAccess(seriesId, "view");
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
+  const guard = await requireSeriesAccess(seriesId, "view");
+  if (!guard.ok) {
+    return guard.response;
   }
+  const access = guard.access;
 
   const facts = buildBriefingFacts(access.series);
   const deterministicText = renderDeterministicBriefing(facts);

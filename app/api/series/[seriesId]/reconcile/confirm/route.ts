@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAccess } from "@/lib/auth";
+import { applyReconciliation } from "@/lib/reconcile";
+import { requireSeriesAccess } from "@/lib/route-guard";
 import { IdSchema } from "@/lib/schema";
-import { applyReconciliationToStore } from "@/lib/store";
-import {
-  jsonError,
-  parseBody,
-  storeErrorResponse,
-  validateIdParam,
-} from "../../../../_helpers";
+import { saveSeries } from "@/lib/store";
+import { jsonError, parseBody, storeErrorResponse } from "../../../../_helpers";
 
 const ConfirmReconcileBodySchema = z.object({
   kind: z.enum(["reversal", "closure"]),
@@ -21,14 +17,9 @@ export async function POST(
   context: { params: Promise<{ seriesId: string }> }
 ) {
   const { seriesId } = await context.params;
-  const idError = validateIdParam(seriesId, "series ID");
-  if (idError) {
-    return idError;
-  }
-
-  const access = await requireAccess(seriesId, "confirm_reconcile");
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
+  const guard = await requireSeriesAccess(seriesId, "confirm_reconcile");
+  if (!guard.ok) {
+    return guard.response;
   }
 
   const body = await parseBody(request, ConfirmReconcileBodySchema);
@@ -40,7 +31,13 @@ export async function POST(
     return jsonError(400, "byItemId is required for reversal confirmation.");
   }
 
-  const result = await applyReconciliationToStore(seriesId, body.value);
+  const applied = applyReconciliation(guard.access.series, body.value);
+  if (!applied.ok) {
+    const status = applied.error.code === "ITEM_NOT_FOUND" ? 404 : 400;
+    return jsonError(status, applied.error.message);
+  }
+
+  const result = await saveSeries(applied.value);
   if (!result.ok) {
     return storeErrorResponse(result.error);
   }

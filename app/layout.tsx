@@ -3,10 +3,9 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/actions/auth";
+import { getRequestSessionEmail, getRequestTeams } from "@/app/_request-cache";
 import { ProfileMenu } from "@/components/ProfileMenu";
 import { teamRoleFor } from "@/lib/access";
-import { getSessionEmail } from "@/lib/auth";
-import { listTeams } from "@/lib/store";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,12 +16,12 @@ export const metadata: Metadata = {
 
 async function HeaderAuthControl() {
   await connection();
-  const email = await getSessionEmail();
+  const email = await getRequestSessionEmail();
   if (!email) {
     return null;
   }
 
-  const teamsResult = await listTeams();
+  const teamsResult = await getRequestTeams();
   if (!teamsResult.ok) {
     return null;
   }

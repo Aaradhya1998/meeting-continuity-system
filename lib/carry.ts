@@ -1,3 +1,4 @@
+import { WORD_OVERLAP_THRESHOLD } from "./constants";
 import type {
   Item,
   ItemFlag,
@@ -77,10 +78,7 @@ function significantWords(normalizedText: string): string[] {
   return normalizedText.split(/\s+/).filter((word) => word.length >= 4);
 }
 
-export function similarity(a: string, b: string): number {
-  const wordsA = significantWords(normalizeForMatch(a));
-  const wordsB = significantWords(normalizeForMatch(b));
-
+function wordOverlap(wordsA: string[], wordsB: string[]): number {
   if (wordsA.length === 0 || wordsB.length === 0) {
     return 0;
   }
@@ -99,10 +97,18 @@ export function similarity(a: string, b: string): number {
   return matches / shorter.length;
 }
 
+export function similarity(a: string, b: string): number {
+  const wordsA = significantWords(normalizeForMatch(a));
+  const wordsB = significantWords(normalizeForMatch(b));
+  return wordOverlap(wordsA, wordsB);
+}
+
+function normalizeOwnerKey(owner?: string | null): string {
+  return owner?.trim().toLowerCase() ?? "";
+}
+
 function sameOwner(a?: string | null, b?: string | null): boolean {
-  const normA = a?.trim().toLowerCase() || null;
-  const normB = b?.trim().toLowerCase() || null;
-  return normA === normB;
+  return normalizeOwnerKey(a) === normalizeOwnerKey(b);
 }
 
 export function matchItem(
@@ -112,7 +118,7 @@ export function matchItem(
   const candidates = openItems.filter(
     (candidate) =>
       sameOwner(newItem.owner, candidate.owner) &&
-      similarity(newItem.text, candidate.text) >= 0.6
+      similarity(newItem.text, candidate.text) >= WORD_OVERLAP_THRESHOLD
   );
 
   if (candidates.length === 1) {
@@ -154,24 +160,43 @@ export function applyCarryMatching(
   meetingId: string,
   newItems: Item[]
 ): Item[] {
-  const earlierOpenItems = series.meetings
-    .filter((m) => m.id !== meetingId)
-    .flatMap((m) => m.items)
-    .filter(isCarryEligible);
+  const candidatesByOwner = new Map<
+    string,
+    Array<{ item: Item; words: string[] }>
+  >();
+
+  for (const meeting of series.meetings) {
+    if (meeting.id === meetingId) continue;
+    for (const item of meeting.items) {
+      if (!isCarryEligible(item)) continue;
+      const ownerKey = normalizeOwnerKey(item.owner);
+      const bucket = candidatesByOwner.get(ownerKey) ?? [];
+      bucket.push({
+        item,
+        words: significantWords(normalizeForMatch(item.text)),
+      });
+      candidatesByOwner.set(ownerKey, bucket);
+    }
+  }
 
   return newItems.map((item) => {
     if (item.type !== "action" && item.type !== "deferred") {
       return item;
     }
 
-    const match = matchItem(item, earlierOpenItems);
-    if (match.kind === "match") {
+    const bucket = candidatesByOwner.get(normalizeOwnerKey(item.owner)) ?? [];
+    const itemWords = significantWords(normalizeForMatch(item.text));
+    const matches = bucket.filter(
+      (candidate) => wordOverlap(itemWords, candidate.words) >= WORD_OVERLAP_THRESHOLD
+    );
+
+    if (matches.length === 1) {
       return {
         ...item,
-        firstSeenMeetingId: match.item.firstSeenMeetingId,
+        firstSeenMeetingId: matches[0].item.firstSeenMeetingId,
       };
     }
-    if (match.kind === "ambiguous") {
+    if (matches.length >= 2) {
       const flags: ItemFlag[] = item.flags.includes("ambiguous_match")
         ? item.flags
         : [...item.flags, "ambiguous_match"];
@@ -181,16 +206,20 @@ export function applyCarryMatching(
   });
 }
 
-export function buildAgenda(series: Series): AgendaEntry[] {
+export function buildAgenda(
+  series: Series,
+  preSortedMeetings?: Series["meetings"]
+): AgendaEntry[] {
   if (series.meetings.length === 0) {
     return [];
   }
 
-  const sortedMeetings = [...series.meetings].sort((a, b) =>
-    a.date.localeCompare(b.date)
-  );
+  const sortedMeetings =
+    preSortedMeetings ??
+    [...series.meetings].sort((a, b) => a.date.localeCompare(b.date));
   const latestMeeting = sortedMeetings[sortedMeetings.length - 1];
   const meetingById = new Map(sortedMeetings.map((m) => [m.id, m]));
+  const ageCache = new Map<string, number>();
 
   const entries: AgendaEntry[] = [];
 
@@ -202,7 +231,11 @@ export function buildAgenda(series: Series): AgendaEntry[] {
 
       const firstMeeting = meetingById.get(item.firstSeenMeetingId) ?? meeting;
       const firstSeenDate = firstMeeting.date;
-      const ageDays = daysBetween(firstSeenDate, latestMeeting.date);
+      let ageDays = ageCache.get(firstSeenDate);
+      if (ageDays === undefined) {
+        ageDays = daysBetween(firstSeenDate, latestMeeting.date);
+        ageCache.set(firstSeenDate, ageDays);
+      }
       const isFromEarlierMeeting =
         firstMeeting.id !== latestMeeting.id ||
         firstSeenDate < latestMeeting.date;

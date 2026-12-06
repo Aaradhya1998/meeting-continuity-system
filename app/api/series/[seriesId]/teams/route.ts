@@ -1,15 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { linkTeamToSeries } from "@/lib/access";
-import { requireAccess } from "@/lib/auth";
+import { requireSeriesAccess } from "@/lib/route-guard";
 import { IdSchema, MemberRoleSchema } from "@/lib/schema";
 import { getTeam, saveSeries } from "@/lib/store";
-import {
-  jsonError,
-  parseBody,
-  storeErrorResponse,
-  validateIdParam,
-} from "../../../_helpers";
+import { jsonError, parseBody, storeErrorResponse } from "../../../_helpers";
 
 const LinkTeamBodySchema = z.object({
   teamId: IdSchema,
@@ -21,14 +16,9 @@ export async function POST(
   context: { params: Promise<{ seriesId: string }> }
 ) {
   const { seriesId } = await context.params;
-  const idError = validateIdParam(seriesId, "series ID");
-  if (idError) {
-    return idError;
-  }
-
-  const access = await requireAccess(seriesId, "link_team");
-  if (!access.ok) {
-    return jsonError(access.status, access.error);
+  const guard = await requireSeriesAccess(seriesId, "link_team");
+  if (!guard.ok) {
+    return guard.response;
   }
 
   const body = await parseBody(request, LinkTeamBodySchema);
@@ -48,7 +38,7 @@ export async function POST(
   }
 
   const updated = linkTeamToSeries(
-    access.series,
+    guard.access.series,
     body.value.teamId,
     body.value.role
   );
