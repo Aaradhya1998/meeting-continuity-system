@@ -88,7 +88,7 @@ Each run creates new demo series (`Product Weekly (demo)` and `Tech logs (demo)`
 ## Scripts
 
 - `npm run dev`: start the Next.js development server
-- `npm test`: run Vitest unit and route tests (`18` files, `111` tests)
+- `npm test`: run Vitest unit and route tests (`21` files, `121` tests)
 - `npm run build`: production build and TypeScript check
 - `npm audit`: check dependencies
 - `.\scripts\seed-demo.ps1`: API-based demo data seeder (see [Demo seed](#demo-seed))
@@ -115,12 +115,12 @@ Each run creates new demo series (`Product Weekly (demo)` and `Tech logs (demo)`
 
 ## Known issues
 
-- No rate limiting on login, extraction, or briefing endpoints.
-- Last-writer-wins on saves, with no `updated_at` optimistic concurrency conflict check.
+- Rate limiting on login, extraction, and AI briefing is in-memory per server instance (not shared globally across serverless instances).
 - Reconciliation false positives are possible on paraphrased decisions because reconciliation uses heuristic rules, not a person.
 - Similar wording across meetings (such as dark mode or pricing items) is not always merged across meetings.
 - Extraction varies between runs; the same transcript can produce different item wording or counts.
 - The Supabase free project pauses after inactivity.
 - Gemini (`gemini-3.5-flash-lite`) and Groq (`openai/gpt-oss-20b`) model names and free-tier limits change and must be rechecked before a demo.
+- Interactive browser CSP and client-flow checks were not run in this environment because Chrome remote debugging was unavailable.
 - No audit log.
 - No multi-language support.
