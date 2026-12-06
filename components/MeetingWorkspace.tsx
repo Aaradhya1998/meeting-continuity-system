@@ -11,6 +11,7 @@ interface MeetingWorkspaceProps {
   initialLines: TranscriptLine[];
   initialItems: Item[];
   initialStatus: MeetingStatus;
+  initialUpdatedAt?: string;
   canSaveTranscript?: boolean;
   canExtract?: boolean;
 }
@@ -21,14 +22,19 @@ export function MeetingWorkspace({
   initialLines,
   initialItems,
   initialStatus,
+  initialUpdatedAt,
   canSaveTranscript = true,
   canExtract = true,
 }: MeetingWorkspaceProps) {
   const [lines, setLines] = useState<TranscriptLine[]>(initialLines);
   const [items, setItems] = useState<Item[]>(initialItems);
   const [status, setStatus] = useState<MeetingStatus>(initialStatus);
+  const [meetingUpdatedAt, setMeetingUpdatedAt] = useState<string | undefined>(
+    initialUpdatedAt
+  );
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
+  const [extractConflict, setExtractConflict] = useState(false);
   const [highlightedLines, setHighlightedLines] = useState<number[]>([]);
 
   async function handleExtract() {
@@ -36,6 +42,7 @@ export function MeetingWorkspace({
 
     setExtracting(true);
     setExtractError(null);
+    setExtractConflict(false);
 
     try {
       const response = await fetch(
@@ -43,23 +50,37 @@ export function MeetingWorkspace({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ force: status === "extracted" }),
+          body: JSON.stringify({
+            force: status === "extracted",
+            ...(meetingUpdatedAt ? { updatedAt: meetingUpdatedAt } : {}),
+          }),
         }
       );
 
       const data = (await response.json()) as {
-        meeting?: { items: Item[]; status: MeetingStatus };
+        meeting?: {
+          items: Item[];
+          status: MeetingStatus;
+          updatedAt?: string;
+        };
         error?: string;
       };
 
       if (!response.ok || !data.meeting) {
-        setStatus("extraction_failed");
+        if (response.status === 409) {
+          setExtractConflict(true);
+        } else {
+          setStatus("extraction_failed");
+        }
         setExtractError(data.error ?? "Extraction failed. Please try again.");
         return;
       }
 
       setItems(data.meeting.items);
       setStatus(data.meeting.status);
+      if (data.meeting.updatedAt) {
+        setMeetingUpdatedAt(data.meeting.updatedAt);
+      }
     } catch {
       setExtractError("Network error while extracting minutes.");
     } finally {
@@ -67,11 +88,15 @@ export function MeetingWorkspace({
     }
   }
 
-  function handleLinesSaved(savedLines: TranscriptLine[]) {
+  function handleLinesSaved(savedLines: TranscriptLine[], savedUpdatedAt?: string) {
     setLines(savedLines);
     setItems([]);
     setStatus("not_extracted");
+    if (savedUpdatedAt) {
+      setMeetingUpdatedAt(savedUpdatedAt);
+    }
     setExtractError(null);
+    setExtractConflict(false);
     setHighlightedLines([]);
   }
 
@@ -82,6 +107,7 @@ export function MeetingWorkspace({
           seriesId={seriesId}
           meetingId={meetingId}
           initialLines={initialLines}
+          initialUpdatedAt={initialUpdatedAt}
           highlightedLines={highlightedLines}
           onLinesSaved={handleLinesSaved}
           canEdit={canSaveTranscript}
@@ -96,6 +122,7 @@ export function MeetingWorkspace({
           hasTranscript={lines.length > 0}
           extracting={extracting}
           error={extractError}
+          conflict={extractConflict}
           onExtract={handleExtract}
           onSelectSourceLines={setHighlightedLines}
           canExtract={canExtract}

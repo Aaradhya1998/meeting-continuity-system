@@ -8,8 +8,9 @@ interface TranscriptEditorProps {
   seriesId: string;
   meetingId: string;
   initialLines: TranscriptLine[];
+  initialUpdatedAt?: string;
   highlightedLines?: number[];
-  onLinesSaved?: (lines: TranscriptLine[]) => void;
+  onLinesSaved?: (lines: TranscriptLine[], updatedAt?: string) => void;
   canEdit?: boolean;
 }
 
@@ -17,6 +18,7 @@ export function TranscriptEditor({
   seriesId,
   meetingId,
   initialLines,
+  initialUpdatedAt,
   highlightedLines = [],
   onLinesSaved,
   canEdit = true,
@@ -26,8 +28,12 @@ export function TranscriptEditor({
     initialLines.map((line) => line.text).join("\n")
   );
   const [lines, setLines] = useState<TranscriptLine[]>(initialLines);
+  const [updatedAt, setUpdatedAt] = useState<string | undefined>(
+    initialUpdatedAt
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -36,6 +42,7 @@ export function TranscriptEditor({
 
     setLoading(true);
     setError(null);
+    setConflict(false);
     setSavedNotice(null);
 
     try {
@@ -44,22 +51,26 @@ export function TranscriptEditor({
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text }),
+          body: JSON.stringify({ text, ...(updatedAt ? { updatedAt } : {}) }),
         }
       );
 
       const data = (await response.json()) as {
-        meeting?: { transcriptLines: TranscriptLine[] };
+        meeting?: { transcriptLines: TranscriptLine[]; updatedAt?: string };
         error?: string;
       };
 
       if (!response.ok || !data.meeting) {
+        if (response.status === 409) setConflict(true);
         setError(data.error ?? "Could not save transcript.");
         return;
       }
 
       setLines(data.meeting.transcriptLines);
-      onLinesSaved?.(data.meeting.transcriptLines);
+      if (data.meeting.updatedAt) {
+        setUpdatedAt(data.meeting.updatedAt);
+      }
+      onLinesSaved?.(data.meeting.transcriptLines, data.meeting.updatedAt);
       setSavedNotice(
         `Saved ${data.meeting.transcriptLines.length} ${
           data.meeting.transcriptLines.length === 1 ? "line" : "lines"
@@ -112,9 +123,19 @@ export function TranscriptEditor({
             )}
 
             {error && (
-              <p role="alert" className="text-sm text-overdue">
-                {error}
-              </p>
+              <div role="alert" className="flex flex-wrap items-center gap-3">
+                <p className="text-sm text-overdue">{error}</p>
+                {conflict && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => window.location.reload()}
+                    className="px-2.5 py-1 text-xs"
+                  >
+                    Reload
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         </form>

@@ -41,11 +41,12 @@ export async function getSeries(
 
 export async function saveSeries(
   series: Series,
-  baseDir?: string
+  baseDir?: string,
+  expectedUpdatedAt?: string
 ): Promise<jsonStore.StoreResult<Series>> {
   return isSupabaseBackend()
-    ? supabaseStore.saveSeries(series, baseDir)
-    : jsonStore.saveSeries(series, baseDir);
+    ? supabaseStore.saveSeries(series, baseDir, expectedUpdatedAt)
+    : jsonStore.saveSeries(series, baseDir, expectedUpdatedAt);
 }
 
 export async function listSeries(

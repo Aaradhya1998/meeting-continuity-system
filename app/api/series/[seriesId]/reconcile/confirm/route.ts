@@ -10,6 +10,7 @@ const ConfirmReconcileBodySchema = z.object({
   kind: z.enum(["reversal", "closure"]),
   itemId: IdSchema,
   byItemId: IdSchema.optional(),
+  updatedAt: z.string().optional(),
 });
 
 export async function POST(
@@ -37,7 +38,11 @@ export async function POST(
     return jsonError(status, applied.error.message);
   }
 
-  const result = await saveSeries(applied.value);
+  const result = await saveSeries(
+    applied.value,
+    undefined,
+    body.value.updatedAt
+  );
   if (!result.ok) {
     return storeErrorResponse(result.error);
   }

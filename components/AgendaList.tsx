@@ -19,6 +19,7 @@ const FLAG_LABELS: Record<ItemFlag, string> = {
 interface AgendaListProps {
   seriesId: string;
   initialEntries: AgendaEntry[];
+  initialSeriesUpdatedAt?: string;
   suggestedClosures?: Record<string, ClosureCandidate>;
   canMarkDone?: boolean;
   canConfirmReconcile?: boolean;
@@ -27,33 +28,49 @@ interface AgendaListProps {
 export function AgendaList({
   seriesId,
   initialEntries,
+  initialSeriesUpdatedAt,
   suggestedClosures = {},
   canMarkDone = true,
   canConfirmReconcile = true,
 }: AgendaListProps) {
   const [doneIds, setDoneIds] = useState<Record<string, boolean>>({});
+  const [seriesUpdatedAt, setSeriesUpdatedAt] = useState<string | undefined>(
+    initialSeriesUpdatedAt
+  );
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
 
   async function handleMarkDone(itemId: string) {
     if (savingId !== null || doneIds[itemId]) return;
 
     setSavingId(itemId);
     setError(null);
+    setConflict(false);
 
     try {
       const response = await fetch(`/api/series/${seriesId}/items/${itemId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "done" }),
+        body: JSON.stringify({
+          status: "done",
+          ...(seriesUpdatedAt ? { updatedAt: seriesUpdatedAt } : {}),
+        }),
       });
 
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        updatedAt?: string;
+      };
       if (!response.ok) {
+        if (response.status === 409) setConflict(true);
         setError(data.error ?? "Could not update item status.");
         return;
       }
 
+      if (data.updatedAt) {
+        setSeriesUpdatedAt(data.updatedAt);
+      }
       setDoneIds((prev) => ({ ...prev, [itemId]: true }));
     } catch {
       setError("Network error while updating item status.");
@@ -67,6 +84,7 @@ export function AgendaList({
 
     setSavingId(itemId);
     setError(null);
+    setConflict(false);
 
     try {
       const response = await fetch(
@@ -74,16 +92,28 @@ export function AgendaList({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ kind: "closure", itemId, byItemId }),
+          body: JSON.stringify({
+            kind: "closure",
+            itemId,
+            byItemId,
+            ...(seriesUpdatedAt ? { updatedAt: seriesUpdatedAt } : {}),
+          }),
         }
       );
 
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        series?: { updatedAt?: string };
+      };
       if (!response.ok) {
+        if (response.status === 409) setConflict(true);
         setError(data.error ?? "Could not confirm closure.");
         return;
       }
 
+      if (data.series?.updatedAt) {
+        setSeriesUpdatedAt(data.series.updatedAt);
+      }
       setDoneIds((prev) => ({ ...prev, [itemId]: true }));
     } catch {
       setError("Network error while confirming closure.");
@@ -103,9 +133,19 @@ export function AgendaList({
   return (
     <div className="space-y-4">
       {error && (
-        <p role="alert" className="text-sm text-overdue">
-          {error}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-overdue">{error}</p>
+          {conflict && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => window.location.reload()}
+              className="px-2.5 py-1 text-xs"
+            >
+              Reload
+            </Button>
+          )}
+        </div>
       )}
 
       <ul className="space-y-3">

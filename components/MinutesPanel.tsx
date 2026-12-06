@@ -64,6 +64,7 @@ interface MinutesPanelProps {
   hasTranscript: boolean;
   extracting: boolean;
   error: string | null;
+  conflict?: boolean;
   onExtract: () => void;
   onSelectSourceLines: (lines: number[]) => void;
   canExtract?: boolean;
@@ -76,6 +77,7 @@ export function MinutesPanel({
   hasTranscript,
   extracting,
   error,
+  conflict = false,
   onExtract,
   onSelectSourceLines,
   canExtract = true,
@@ -134,10 +136,12 @@ export function MinutesPanel({
           <Button
             type="button"
             variant="secondary"
-            onClick={onExtract}
-            disabled={extracting || !hasTranscript}
+            onClick={
+              conflict ? () => window.location.reload() : onExtract
+            }
+            disabled={!conflict && (extracting || !hasTranscript)}
           >
-            Try again
+            {conflict ? "Reload" : "Try again"}
           </Button>
         </div>
       )}

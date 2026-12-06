@@ -8,6 +8,7 @@ import { Button } from "./Button";
 
 interface ReconcileReviewProps {
   seriesId: string;
+  initialSeriesUpdatedAt?: string;
   reversals: ReversalCandidate[];
   closures: ClosureCandidate[];
   canConfirm?: boolean;
@@ -23,11 +24,15 @@ function formatLineLabel(lines: number[]): string {
 
 export function ReconcileReview({
   seriesId,
+  initialSeriesUpdatedAt,
   reversals,
   closures,
   canConfirm = true,
 }: ReconcileReviewProps) {
   const router = useRouter();
+  const [seriesUpdatedAt, setSeriesUpdatedAt] = useState<string | undefined>(
+    initialSeriesUpdatedAt
+  );
   const [dismissedKeys, setDismissedKeys] = useState<Record<string, boolean>>(
     {}
   );
@@ -36,6 +41,7 @@ export function ReconcileReview({
   );
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
 
   const visibleReversals = reversals.filter((r) => {
     const key = `reversal:${r.earlierItemId}:${r.laterItemId}`;
@@ -63,18 +69,30 @@ export function ReconcileReview({
 
     setBusyKey(key);
     setError(null);
+    setConflict(false);
 
     try {
       const response = await fetch(`/api/series/${seriesId}/reconcile/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          ...(seriesUpdatedAt ? { updatedAt: seriesUpdatedAt } : {}),
+        }),
       });
 
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        series?: { updatedAt?: string };
+      };
       if (!response.ok) {
+        if (response.status === 409) setConflict(true);
         setError(data.error ?? "Could not confirm suggestion.");
         return;
+      }
+
+      if (data.series?.updatedAt) {
+        setSeriesUpdatedAt(data.series.updatedAt);
       }
 
       setConfirmedKeys((prev) => ({ ...prev, [key]: true }));
@@ -100,9 +118,19 @@ export function ReconcileReview({
       </h2>
 
       {error && (
-        <p role="alert" className="text-sm text-overdue">
-          {error}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-overdue">{error}</p>
+          {conflict && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => window.location.reload()}
+              className="px-2.5 py-1 text-xs"
+            >
+              Reload
+            </Button>
+          )}
+        </div>
       )}
 
       <ul className="space-y-3">

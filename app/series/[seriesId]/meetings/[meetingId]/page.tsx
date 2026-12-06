@@ -55,6 +55,7 @@ async function MeetingDetail({
         initialLines={meeting.transcriptLines}
         initialItems={meeting.items}
         initialStatus={meeting.status}
+        initialUpdatedAt={meeting.updatedAt}
         canSaveTranscript={can(role, "save_transcript")}
         canExtract={can(role, "extract")}
       />

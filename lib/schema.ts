@@ -63,6 +63,7 @@ export const MeetingSchema = z.object({
   transcriptLines: z.array(TranscriptLineSchema),
   items: z.array(ItemSchema),
   status: MeetingStatusSchema,
+  updatedAt: z.string().optional(),
 });
 
 export const MemberRoleSchema = z.enum([
@@ -94,6 +95,7 @@ export const SeriesSchema = z.object({
   meetings: z.array(MeetingSchema),
   members: z.array(SeriesMemberSchema).optional(),
   teamLinks: z.array(TeamLinkSchema).optional(),
+  updatedAt: z.string().optional(),
 });
 
 export const StoreSchema = z.object({

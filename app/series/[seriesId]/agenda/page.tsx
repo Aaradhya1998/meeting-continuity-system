@@ -58,6 +58,7 @@ async function AgendaDetail({
       <AgendaList
         seriesId={series.id}
         initialEntries={entries}
+        initialSeriesUpdatedAt={series.updatedAt}
         suggestedClosures={suggestedClosuresByItemId}
         canMarkDone={can(role, "mark_done")}
         canConfirmReconcile={can(role, "confirm_reconcile")}

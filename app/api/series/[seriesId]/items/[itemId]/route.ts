@@ -8,6 +8,7 @@ import { jsonError, parseBody, storeErrorResponse } from "../../../../_helpers";
 
 const UpdateItemStatusBodySchema = z.object({
   status: ItemStatusSchema,
+  updatedAt: z.string().optional(),
 });
 
 export async function PATCH(
@@ -32,10 +33,18 @@ export async function PATCH(
     return jsonError(404, updated.error.message);
   }
 
-  const saved = await saveSeries(updated.value);
+  const saved = await saveSeries(
+    updated.value,
+    undefined,
+    body.value.updatedAt
+  );
   if (!saved.ok) {
     return storeErrorResponse(saved.error);
   }
 
-  return NextResponse.json({ ok: true, status: body.value.status });
+  return NextResponse.json({
+    ok: true,
+    status: body.value.status,
+    updatedAt: saved.value.updatedAt,
+  });
 }

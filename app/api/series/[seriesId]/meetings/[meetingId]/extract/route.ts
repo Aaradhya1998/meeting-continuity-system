@@ -7,6 +7,7 @@ import {
 import { extractMeeting } from "@/lib/extract-service";
 import { checkRateLimit, hashRateLimitKey } from "@/lib/rate-limit";
 import { requireSeriesAccess } from "@/lib/route-guard";
+import { CONFLICT_ERROR_MESSAGE, timestampsDiffer } from "@/lib/store-json";
 import { jsonError } from "../../../../../_helpers";
 
 // 60 seconds is the Vercel Hobby plan limit and may be raised on higher plans.
@@ -14,6 +15,7 @@ export const maxDuration = 60;
 
 const ExtractBodySchema = z.object({
   force: z.boolean().optional(),
+  updatedAt: z.string().optional(),
 });
 
 export async function POST(
@@ -45,6 +47,7 @@ export async function POST(
   }
 
   let force = false;
+  let expectedMeetingUpdatedAt: string | undefined;
   const rawBody = await request.text();
   if (rawBody.trim().length > 0) {
     let parsedJson: unknown;
@@ -58,6 +61,18 @@ export async function POST(
       return jsonError(400, "Invalid request payload.");
     }
     force = parsed.data.force ?? false;
+    expectedMeetingUpdatedAt = parsed.data.updatedAt;
+  }
+
+  const existingMeeting = access.series.meetings.find(
+    (m) => m.id === meetingId
+  );
+  if (
+    expectedMeetingUpdatedAt !== undefined &&
+    existingMeeting?.updatedAt &&
+    timestampsDiffer(existingMeeting.updatedAt, expectedMeetingUpdatedAt)
+  ) {
+    return jsonError(409, CONFLICT_ERROR_MESSAGE);
   }
 
   const result = await extractMeeting(seriesId, meetingId, {

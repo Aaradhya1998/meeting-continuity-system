@@ -111,6 +111,7 @@ async function SeriesDetail({
 
       <ReconcileReview
         seriesId={series.id}
+        initialSeriesUpdatedAt={series.updatedAt}
         reversals={reversals}
         closures={closures}
         canConfirm={can(role, "confirm_reconcile")}

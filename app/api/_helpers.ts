@@ -21,6 +21,9 @@ export function storeErrorResponse(error: StoreError): NextResponse {
   if (error.code === "NOT_FOUND") {
     return jsonError(404, error.message);
   }
+  if (error.code === "CONFLICT") {
+    return jsonError(409, error.message);
+  }
   return jsonError(500, "A storage error occurred. Please try again.");
 }
 

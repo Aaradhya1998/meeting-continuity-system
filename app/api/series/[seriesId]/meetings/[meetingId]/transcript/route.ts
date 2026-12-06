@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { attachTranscript } from "@/lib/ingest";
 import { requireSeriesAccess } from "@/lib/route-guard";
+import { CONFLICT_ERROR_MESSAGE, timestampsDiffer } from "@/lib/store-json";
 import { saveSeries } from "@/lib/store";
 import {
   jsonError,
@@ -11,6 +12,7 @@ import {
 
 const AttachTranscriptBodySchema = z.object({
   text: z.string(),
+  updatedAt: z.string().optional(),
 });
 
 export async function PUT(
@@ -30,6 +32,17 @@ export async function PUT(
     return body.response;
   }
 
+  const existingMeeting = guard.access.series.meetings.find(
+    (m) => m.id === meetingId
+  );
+  if (
+    body.value.updatedAt !== undefined &&
+    existingMeeting?.updatedAt &&
+    timestampsDiffer(existingMeeting.updatedAt, body.value.updatedAt)
+  ) {
+    return jsonError(409, CONFLICT_ERROR_MESSAGE);
+  }
+
   const attached = attachTranscript(
     guard.access.series,
     meetingId,
@@ -45,10 +58,17 @@ export async function PUT(
     return jsonError(400, attached.error.message);
   }
 
-  const saved = await saveSeries(attached.value.series);
+  const saved = await saveSeries(
+    attached.value.series,
+    undefined,
+    guard.access.series.updatedAt
+  );
   if (!saved.ok) {
     return storeErrorResponse(saved.error);
   }
 
-  return NextResponse.json({ meeting: attached.value.meeting });
+  const savedMeeting =
+    saved.value.meetings.find((m) => m.id === meetingId) ??
+    attached.value.meeting;
+  return NextResponse.json({ meeting: savedMeeting });
 }

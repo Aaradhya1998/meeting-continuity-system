@@ -20,7 +20,21 @@ export type StoreErrorCode =
   | "READ_ERROR"
   | "WRITE_ERROR"
   | "NOT_FOUND"
+  | "CONFLICT"
   | "CONFIG_MISSING";
+
+export const CONFLICT_ERROR_MESSAGE =
+  "This was changed by someone else. Reload to see the latest version.";
+
+export function timestampsDiffer(a?: string, b?: string): boolean {
+  if (!a || !b) return false;
+  const msA = Date.parse(a);
+  const msB = Date.parse(b);
+  if (!Number.isNaN(msA) && !Number.isNaN(msB)) {
+    return msA !== msB;
+  }
+  return a !== b;
+}
 
 export type StoreError = {
   code: StoreErrorCode;
@@ -179,7 +193,8 @@ export async function getSeries(
 
 export async function saveSeries(
   series: Series,
-  baseDir: string = DEFAULT_DATA_DIR
+  baseDir: string = DEFAULT_DATA_DIR,
+  expectedUpdatedAt?: string
 ): Promise<StoreResult<Series>> {
   if (!isValidId(series.id)) {
     return {
@@ -210,11 +225,55 @@ export async function saveSeries(
   const existingIndex = storeResult.value.series.findIndex(
     (s) => s.id === parsedSeries.data.id
   );
+  if (
+    expectedUpdatedAt !== undefined &&
+    existingIndex >= 0 &&
+    timestampsDiffer(storeResult.value.series[existingIndex].updatedAt, expectedUpdatedAt)
+  ) {
+    return {
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message: CONFLICT_ERROR_MESSAGE,
+      },
+    };
+  }
+
+  const shouldStamp =
+    existingIndex >= 0 ||
+    expectedUpdatedAt !== undefined ||
+    parsedSeries.data.updatedAt !== undefined;
+  const now = new Date().toISOString();
+  const prevMeetings =
+    existingIndex >= 0 ? storeResult.value.series[existingIndex].meetings : [];
+  const prevById = new Map(prevMeetings.map((m) => [m.id, m]));
+  const stampedSeries: Series = shouldStamp
+    ? {
+        ...parsedSeries.data,
+        updatedAt: now,
+        meetings: parsedSeries.data.meetings.map((m) => {
+          const prev = prevById.get(m.id);
+          const changed =
+            !prev ||
+            prev.title !== m.title ||
+            prev.date !== m.date ||
+            prev.status !== m.status ||
+            JSON.stringify(prev.transcriptLines) !==
+              JSON.stringify(m.transcriptLines) ||
+            JSON.stringify(prev.items) !== JSON.stringify(m.items);
+          return {
+            ...m,
+            updatedAt: changed || !m.updatedAt ? now : m.updatedAt,
+          };
+        }),
+      }
+    : parsedSeries.data;
+
   const nextSeries = [...storeResult.value.series];
   if (existingIndex >= 0) {
-    nextSeries[existingIndex] = parsedSeries.data;
+    nextSeries[existingIndex] = stampedSeries;
   } else {
-    nextSeries.push(parsedSeries.data);
+    nextSeries.push(stampedSeries);
   }
 
   const writeResult = await writeStore(
@@ -230,7 +289,7 @@ export async function saveSeries(
     return writeResult;
   }
 
-  return { ok: true, value: parsedSeries.data };
+  return { ok: true, value: stampedSeries };
 }
 
 export async function listSeries(

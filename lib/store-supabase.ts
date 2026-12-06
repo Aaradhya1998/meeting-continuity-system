@@ -14,11 +14,16 @@ import {
   type Store,
   type Team,
 } from "./schema";
-import type { StoreResult } from "./store-json";
+import {
+  CONFLICT_ERROR_MESSAGE,
+  timestampsDiffer,
+  type StoreResult,
+} from "./store-json";
 
 interface SeriesRow {
   id: string;
   name: string;
+  updated_at?: string | null;
 }
 
 interface MeetingRow {
@@ -28,6 +33,7 @@ interface MeetingRow {
   date: string;
   status: string;
   transcript_lines: unknown;
+  updated_at?: string | null;
 }
 
 interface ItemRow {
@@ -114,6 +120,7 @@ function assembleSeries(
     transcriptLines: m.transcript_lines,
     items: itemsByMeeting.get(m.id) ?? [],
     status: m.status,
+    ...(m.updated_at ? { updatedAt: m.updated_at } : {}),
   }));
 
   const members = memberRows.map((m) => ({
@@ -132,6 +139,7 @@ function assembleSeries(
     meetings,
     ...(members.length > 0 ? { members } : {}),
     ...(teamLinks.length > 0 ? { teamLinks } : {}),
+    ...(seriesRow.updated_at ? { updatedAt: seriesRow.updated_at } : {}),
   };
 }
 
@@ -181,10 +189,16 @@ async function loadSeriesRows(
   id: string
 ): Promise<StoreResult<LoadedSeriesRows>> {
   const [seriesRes, meetingsRes, membersRes, linksRes] = await Promise.all([
-    client.from("series").select("id, name").eq("id", id).maybeSingle(),
+    client
+      .from("series")
+      .select("id, name, updated_at")
+      .eq("id", id)
+      .maybeSingle(),
     client
       .from("meetings")
-      .select("id, series_id, title, date, status, transcript_lines")
+      .select(
+        "id, series_id, title, date, status, transcript_lines, updated_at"
+      )
       .eq("series_id", id)
       .order("date", { ascending: true }),
     client
@@ -676,7 +690,8 @@ async function syncTeamLinks(
 
 export async function saveSeries(
   series: Series,
-  _baseDir?: string
+  _baseDir?: string,
+  expectedUpdatedAt?: string
 ): Promise<StoreResult<Series>> {
   void _baseDir;
   if (!isValidId(series.id)) {
@@ -711,12 +726,27 @@ export async function saveSeries(
     return existingResult;
   }
   const existing = existingResult.value;
+  if (
+    expectedUpdatedAt !== undefined &&
+    existing.seriesRow &&
+    timestampsDiffer(existing.seriesRow.updated_at ?? undefined, expectedUpdatedAt)
+  ) {
+    return {
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message: CONFLICT_ERROR_MESSAGE,
+      },
+    };
+  }
+
   const now = new Date().toISOString();
 
   // Order: series -> meetings -> items
   if (
     !existing.seriesRow ||
-    existing.seriesRow.name !== parsedSeries.data.name
+    existing.seriesRow.name !== parsedSeries.data.name ||
+    expectedUpdatedAt !== undefined
   ) {
     const { error: seriesError } = await client.from("series").upsert(
       {
@@ -775,7 +805,13 @@ export async function saveSeries(
     return linksResult;
   }
 
-  return { ok: true, value: parsedSeries.data };
+  return {
+    ok: true,
+    value: {
+      ...parsedSeries.data,
+      updatedAt: now,
+    },
+  };
 }
 
 export async function listSeries(
