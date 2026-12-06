@@ -19,6 +19,7 @@ const ALL_ACTIONS: Action[] = [
   "manage_members",
   "create_series",
   "link_team",
+  "use_ai",
 ];
 
 const EXPECTED: Record<Role, Action[]> = {
@@ -31,6 +32,7 @@ const EXPECTED: Record<Role, Action[]> = {
     "save_transcript",
     "extract",
     "confirm_reconcile",
+    "use_ai",
   ],
   organizer: ALL_ACTIONS,
 };

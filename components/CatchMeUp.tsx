@@ -10,7 +10,13 @@ interface BriefingResponse {
   error?: string;
 }
 
-export function CatchMeUp({ seriesId }: { seriesId: string }) {
+export function CatchMeUp({
+  seriesId,
+  canUseAi = false,
+}: {
+  seriesId: string;
+  canUseAi?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [loadingMode, setLoadingMode] = useState<"deterministic" | "ai" | null>(
     null
@@ -70,7 +76,7 @@ export function CatchMeUp({ seriesId }: { seriesId: string }) {
           Catch me up
         </Button>
 
-        {open && (
+        {open && canUseAi && (
           <Button
             type="button"
             variant="secondary"

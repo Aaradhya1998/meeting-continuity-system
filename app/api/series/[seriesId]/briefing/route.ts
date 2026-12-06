@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { can } from "@/lib/access";
 import { requireAccess } from "@/lib/auth";
 import {
   buildGeminiPrompt,
@@ -40,6 +41,14 @@ export async function GET(
     return NextResponse.json({
       briefing: deterministicText,
       source: "deterministic" as const,
+    });
+  }
+
+  if (!can(access.role, "use_ai")) {
+    return NextResponse.json({
+      briefing: deterministicText,
+      source: "deterministic" as const,
+      fallbackReason: "ai_not_permitted",
     });
   }
 

@@ -316,4 +316,32 @@ describe("GET /api/series/[seriesId]/briefing", () => {
     expect(body.fallbackReason).toBe("llm_unavailable");
     expect(body.briefing).toContain("Product Weekly");
   });
+
+  it("returns deterministic briefing with ai_not_permitted and skips Gemini for viewer on mode=ai", async () => {
+    mockedGenerateGeminiText.mockReset();
+    mockedRequireAccess.mockResolvedValueOnce({
+      ok: true,
+      email: "viewer@example.com",
+      role: "viewer",
+      series: makeSampleSeries(true),
+    });
+
+    const request = new Request(
+      "http://localhost:3000/api/series/series-1/briefing?mode=ai"
+    );
+    const response = await GET(request, {
+      params: Promise.resolve({ seriesId: "series-1" }),
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      briefing: string;
+      source: string;
+      fallbackReason?: string;
+    };
+    expect(body.source).toBe("deterministic");
+    expect(body.fallbackReason).toBe("ai_not_permitted");
+    expect(body.briefing).toContain("Product Weekly");
+    expect(mockedGenerateGeminiText).not.toHaveBeenCalled();
+  });
 });

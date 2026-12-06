@@ -92,7 +92,7 @@ async function SeriesDetail({
 
       <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
 
-      <CatchMeUp seriesId={series.id} />
+      <CatchMeUp seriesId={series.id} canUseAi={can(role, "use_ai")} />
 
       {can(role, "create_meeting") && (
         <section

@@ -11,7 +11,8 @@ export type Action =
   | "confirm_reconcile"
   | "manage_members"
   | "create_series"
-  | "link_team";
+  | "link_team"
+  | "use_ai";
 
 const ROLE_RANK: Record<Role, number> = {
   viewer: 1,
@@ -30,6 +31,7 @@ const ROLE_ACTIONS: Record<Role, ReadonlySet<Action>> = {
     "save_transcript",
     "extract",
     "confirm_reconcile",
+    "use_ai",
   ]),
   organizer: new Set<Action>([
     "view",
@@ -41,6 +43,7 @@ const ROLE_ACTIONS: Record<Role, ReadonlySet<Action>> = {
     "manage_members",
     "create_series",
     "link_team",
+    "use_ai",
   ]),
 };
 
