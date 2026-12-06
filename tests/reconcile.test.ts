@@ -148,6 +148,98 @@ describe("findReversals", () => {
     expect(pairs).not.toContain("m2-sprint->m3-sprint");
     expect(result.value).toHaveLength(2);
   });
+
+  it("detects weekday and time-of-day deploy window reversal across meetings", () => {
+    const series: Series = {
+      id: "s-tech",
+      name: "Tech Test",
+      meetings: [
+        {
+          id: "tech-1",
+          date: "2026-11-05",
+          title: "Tech-1",
+          transcriptLines: [],
+          status: "extracted",
+          items: [
+            makeItem({
+              id: "deploy-tue",
+              text: "Move the deploy window to Tuesday mornings starting next week",
+              sourceLines: [5],
+              firstSeenMeetingId: "tech-1",
+            }),
+          ],
+        },
+        {
+          id: "tech-2",
+          date: "2026-11-12",
+          title: "Tech-2",
+          transcriptLines: [],
+          status: "extracted",
+          items: [
+            makeItem({
+              id: "deploy-thu",
+              text: "The deploy window will be Thursday evenings instead of Tuesday mornings.",
+              sourceLines: [7],
+              firstSeenMeetingId: "tech-2",
+            }),
+          ],
+        },
+      ],
+    };
+
+    const result = findReversals(series);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value).toHaveLength(1);
+    expect(result.value[0].earlierItemId).toBe("deploy-tue");
+    expect(result.value[0].laterItemId).toBe("deploy-thu");
+  });
+
+  it("ignores repeated deploy window decision with same weekday and time of day", () => {
+    const series: Series = {
+      id: "s-tech-repeat",
+      name: "Tech Test Repeat",
+      meetings: [
+        {
+          id: "tech-1",
+          date: "2026-11-05",
+          title: "Tech-1",
+          transcriptLines: [],
+          status: "extracted",
+          items: [
+            makeItem({
+              id: "deploy-1",
+              text: "Move the deploy window to Tuesday mornings",
+              sourceLines: [5],
+              firstSeenMeetingId: "tech-1",
+            }),
+          ],
+        },
+        {
+          id: "tech-2",
+          date: "2026-11-12",
+          title: "Tech-2",
+          transcriptLines: [],
+          status: "extracted",
+          items: [
+            makeItem({
+              id: "deploy-2",
+              text: "Move the deploy window to Tuesday mornings",
+              sourceLines: [7],
+              firstSeenMeetingId: "tech-2",
+            }),
+          ],
+        },
+      ],
+    };
+
+    const result = findReversals(series);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value).toHaveLength(0);
+  });
 });
 
 describe("findSuggestedClosures", () => {

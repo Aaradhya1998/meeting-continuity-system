@@ -1,7 +1,7 @@
 import type { Item, Meeting, Series } from "./schema";
 
 const OPPOSING_SIGNAL_REGEX =
-  /\b(back to|reverse|revert|instead|no longer|not)\b/i;
+  /\b(back to|reverse|revert|instead of|instead|no longer|not)\b/i;
 
 const COMPLETION_PHRASE_REGEX =
   /\b(sent|done|finished|completed|closed|shipped)\b/i;
@@ -59,6 +59,17 @@ const VALUE_NUMBER_WORDS = new Set([
   "eight",
   "nine",
   "ten",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+  "morning",
+  "afternoon",
+  "evening",
+  "night",
 ]);
 
 const ORDINAL_OR_NUMBER_REGEX = /^\d+(?:st|nd|rd|th)?$/;
