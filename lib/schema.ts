@@ -28,6 +28,11 @@ export const ItemFlagSchema = z.enum([
 
 export const ItemStatusSchema = z.enum(["open", "done"]);
 
+export const SuggestedDoneBySchema = z.object({
+  meetingId: IdSchema,
+  sourceLines: z.array(z.number().int().positive()).min(1),
+});
+
 export const ItemSchema = z.object({
   id: IdSchema,
   type: ItemTypeSchema,
@@ -39,6 +44,9 @@ export const ItemSchema = z.object({
   flags: z.array(ItemFlagSchema),
   status: ItemStatusSchema,
   firstSeenMeetingId: IdSchema,
+  supersededBy: IdSchema.optional(),
+  supersededMeetingId: IdSchema.optional(),
+  suggestedDoneBy: SuggestedDoneBySchema.optional(),
 });
 
 export const MeetingStatusSchema = z.enum([

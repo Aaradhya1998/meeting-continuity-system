@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Item, ItemFlag, ItemType, MeetingStatus } from "@/lib/schema";
 import { Button } from "./Button";
 
@@ -49,6 +50,7 @@ function formatSourceRange(sourceLines: number[]): {
 }
 
 interface MinutesPanelProps {
+  seriesId: string;
   items: Item[];
   status: MeetingStatus;
   hasTranscript: boolean;
@@ -59,6 +61,7 @@ interface MinutesPanelProps {
 }
 
 export function MinutesPanel({
+  seriesId,
   items,
   status,
   hasTranscript,
@@ -167,8 +170,17 @@ export function MinutesPanel({
 
                         {(item.owner ||
                           item.dueDate ||
-                          item.flags.length > 0) && (
+                          item.flags.length > 0 ||
+                          item.supersededBy) && (
                           <div className="flex flex-wrap items-center gap-2 text-xs text-cocoa/80">
+                            {item.supersededBy && item.supersededMeetingId && (
+                              <Link
+                                href={`/series/${seriesId}/meetings/${item.supersededMeetingId}`}
+                                className="rounded border border-mocha px-2 py-0.5 font-medium text-denim hover:underline"
+                              >
+                                Superseded
+                              </Link>
+                            )}
                             {item.owner && (
                               <span className="text-cocoa">
                                 Owner: {item.owner}

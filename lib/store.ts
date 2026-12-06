@@ -2,6 +2,10 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { isValidId } from "./ids";
 import {
+  applyReconciliation,
+  type ConfirmReconcileInput,
+} from "./reconcile";
+import {
   SeriesSchema,
   StoreSchema,
   type Series,
@@ -234,4 +238,50 @@ export async function listSeries(
   }
 
   return { ok: true, value: storeResult.value.series };
+}
+
+export async function applyReconciliationToStore(
+  seriesId: string,
+  input: ConfirmReconcileInput,
+  baseDir: string = DEFAULT_DATA_DIR
+): Promise<StoreResult<Series>> {
+  if (!isValidId(seriesId) || !isValidId(input.itemId)) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_ID",
+        message: "Invalid series or item ID.",
+      },
+    };
+  }
+  if (input.byItemId !== undefined && !isValidId(input.byItemId)) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_ID",
+        message: "Invalid source item ID.",
+      },
+    };
+  }
+
+  const seriesResult = await getSeries(seriesId, baseDir);
+  if (!seriesResult.ok) {
+    return seriesResult;
+  }
+
+  const applied = applyReconciliation(seriesResult.value, input);
+  if (!applied.ok) {
+    return {
+      ok: false,
+      error: {
+        code:
+          applied.error.code === "ITEM_NOT_FOUND"
+            ? "NOT_FOUND"
+            : "VALIDATION_ERROR",
+        message: applied.error.message,
+      },
+    };
+  }
+
+  return saveSeries(applied.value, baseDir);
 }

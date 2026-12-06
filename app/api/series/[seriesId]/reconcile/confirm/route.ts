@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { IdSchema } from "@/lib/schema";
+import { applyReconciliationToStore } from "@/lib/store";
+import {
+  jsonError,
+  parseBody,
+  storeErrorResponse,
+  validateIdParam,
+} from "../../../../_helpers";
+
+const ConfirmReconcileBodySchema = z.object({
+  kind: z.enum(["reversal", "closure"]),
+  itemId: IdSchema,
+  byItemId: IdSchema.optional(),
+});
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ seriesId: string }> }
+) {
+  const { seriesId } = await context.params;
+  const idError = validateIdParam(seriesId, "series ID");
+  if (idError) {
+    return idError;
+  }
+
+  const body = await parseBody(request, ConfirmReconcileBodySchema);
+  if (!body.ok) {
+    return body.response;
+  }
+
+  if (body.value.kind === "reversal" && !body.value.byItemId) {
+    return jsonError(400, "byItemId is required for reversal confirmation.");
+  }
+
+  const result = await applyReconciliationToStore(seriesId, body.value);
+  if (!result.ok) {
+    return storeErrorResponse(result.error);
+  }
+
+  return NextResponse.json({ ok: true, series: result.value });
+}

@@ -5,6 +5,7 @@ import { AgendaList } from "@/components/AgendaList";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { buildAgenda } from "@/lib/carry";
 import { isValidId } from "@/lib/ids";
+import { findSuggestedClosures, type ClosureCandidate } from "@/lib/reconcile";
 import { getSeries } from "@/lib/store";
 
 async function AgendaDetail({
@@ -32,6 +33,15 @@ async function AgendaDetail({
 
   const series = result.value;
   const entries = buildAgenda(series);
+  const closuresResult = findSuggestedClosures(series);
+  const suggestedClosuresByItemId: Record<string, ClosureCandidate> = {};
+  if (closuresResult.ok) {
+    for (const candidate of closuresResult.value) {
+      if (!suggestedClosuresByItemId[candidate.itemId]) {
+        suggestedClosuresByItemId[candidate.itemId] = candidate;
+      }
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -46,7 +56,11 @@ async function AgendaDetail({
         <h1 className="text-2xl font-semibold text-cocoa">Carried agenda</h1>
       </div>
 
-      <AgendaList seriesId={series.id} initialEntries={entries} />
+      <AgendaList
+        seriesId={series.id}
+        initialEntries={entries}
+        suggestedClosures={suggestedClosuresByItemId}
+      />
     </div>
   );
 }

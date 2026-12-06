@@ -4,8 +4,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AddMeetingForm } from "@/components/AddMeetingForm";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { ReconcileReview } from "@/components/ReconcileReview";
 import { buildCompleted } from "@/lib/carry";
 import { isValidId } from "@/lib/ids";
+import { findReversals, findSuggestedClosures } from "@/lib/reconcile";
 import { getSeries } from "@/lib/store";
 
 async function SeriesDetail({
@@ -33,6 +35,10 @@ async function SeriesDetail({
 
   const series = result.value;
   const completed = buildCompleted(series);
+  const reversalsResult = findReversals(series);
+  const closuresResult = findSuggestedClosures(series);
+  const reversals = reversalsResult.ok ? reversalsResult.value : [];
+  const closures = closuresResult.ok ? closuresResult.value : [];
 
   return (
     <div className="space-y-8">
@@ -79,6 +85,12 @@ async function SeriesDetail({
         </h2>
         <AddMeetingForm seriesId={series.id} />
       </section>
+
+      <ReconcileReview
+        seriesId={series.id}
+        reversals={reversals}
+        closures={closures}
+      />
 
       <section aria-labelledby="meetings-heading" className="space-y-3">
         <h2 id="meetings-heading" className="text-lg font-semibold text-cocoa">

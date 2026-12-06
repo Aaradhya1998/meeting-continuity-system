@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { AgendaEntry } from "@/lib/carry";
+import type { ClosureCandidate } from "@/lib/reconcile";
 import type { ItemFlag } from "@/lib/schema";
 import { Button } from "./Button";
 
@@ -18,9 +19,14 @@ const FLAG_LABELS: Record<ItemFlag, string> = {
 interface AgendaListProps {
   seriesId: string;
   initialEntries: AgendaEntry[];
+  suggestedClosures?: Record<string, ClosureCandidate>;
 }
 
-export function AgendaList({ seriesId, initialEntries }: AgendaListProps) {
+export function AgendaList({
+  seriesId,
+  initialEntries,
+  suggestedClosures = {},
+}: AgendaListProps) {
   const [doneIds, setDoneIds] = useState<Record<string, boolean>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +53,36 @@ export function AgendaList({ seriesId, initialEntries }: AgendaListProps) {
       setDoneIds((prev) => ({ ...prev, [itemId]: true }));
     } catch {
       setError("Network error while updating item status.");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function handleConfirmClosure(itemId: string, byItemId: string) {
+    if (savingId !== null || doneIds[itemId]) return;
+
+    setSavingId(itemId);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `/api/series/${seriesId}/reconcile/confirm`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "closure", itemId, byItemId }),
+        }
+      );
+
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setError(data.error ?? "Could not confirm closure.");
+        return;
+      }
+
+      setDoneIds((prev) => ({ ...prev, [itemId]: true }));
+    } catch {
+      setError("Network error while confirming closure.");
     } finally {
       setSavingId(null);
     }
@@ -98,21 +134,46 @@ export function AgendaList({ seriesId, initialEntries }: AgendaListProps) {
                     <span>Done</span>
                   </span>
                 ) : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    loading={isSaving}
-                    loadingLabel="Saving…"
-                    disabled={savingId !== null}
-                    onClick={() => handleMarkDone(entry.id)}
-                    className="shrink-0 px-2.5 py-1 text-sm"
-                  >
-                    Mark done
-                  </Button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {suggestedClosures[entry.id] && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        loading={isSaving}
+                        loadingLabel="Saving…"
+                        disabled={savingId !== null}
+                        onClick={() =>
+                          handleConfirmClosure(
+                            entry.id,
+                            suggestedClosures[entry.id].byItemId
+                          )
+                        }
+                        className="px-2.5 py-1 text-sm"
+                      >
+                        Confirm
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      loading={isSaving}
+                      loadingLabel="Saving…"
+                      disabled={savingId !== null}
+                      onClick={() => handleMarkDone(entry.id)}
+                      className="px-2.5 py-1 text-sm"
+                    >
+                      Mark done
+                    </Button>
+                  </div>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3 text-xs text-cocoa/80">
+                {suggestedClosures[entry.id] && !isDone && (
+                  <span className="rounded border border-mocha px-2 py-0.5 font-medium text-denim">
+                    Suggested done
+                  </span>
+                )}
                 <span className="text-cocoa">
                   {entry.owner ? `Owner: ${entry.owner}` : "No owner"}
                 </span>

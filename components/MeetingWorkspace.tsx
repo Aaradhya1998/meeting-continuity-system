@@ -85,6 +85,7 @@ export function MeetingWorkspace({
 
       <div className="min-w-0">
         <MinutesPanel
+          seriesId={seriesId}
           items={items}
           status={status}
           hasTranscript={lines.length > 0}
