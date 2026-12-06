@@ -208,6 +208,7 @@ function citedLineSupportsDueDate(
   return parsed === dueDate;
 }
 
+// Out-of-range sourceLines (outside 1..numberedLines.length) are stripped; if none remain, the original numbers are kept and linkStatus is set to "unverified".
 export function verifyItems(
   items: RawExtractedItem[],
   numberedLines: TranscriptLine[],
@@ -217,24 +218,22 @@ export function verifyItems(
   for (const entry of numberedLines) {
     lineMap.set(entry.line, entry.text);
   }
+  const maxLine = numberedLines.length;
 
   return items.map((item) => {
-    const citedTexts: string[] = [];
-    let allLinesExist = true;
+    const inRangeLines = item.sourceLines.filter(
+      (lineNum) =>
+        Number.isInteger(lineNum) &&
+        lineNum >= 1 &&
+        lineNum <= maxLine &&
+        lineMap.has(lineNum)
+    );
 
-    for (const lineNum of item.sourceLines) {
-      const lineText = lineMap.get(lineNum);
-      if (lineText === undefined) {
-        allLinesExist = false;
-        break;
-      }
-      citedTexts.push(lineText);
-    }
-
-    if (!allLinesExist) {
+    if (inRangeLines.length === 0) {
       return { ...item, dueDate: null, linkStatus: "unverified" };
     }
 
+    const citedTexts = inRangeLines.map((lineNum) => lineMap.get(lineNum)!);
     const combinedCitedText = citedTexts.join(" ");
     const verifiedDueDate =
       item.type === "action" &&
@@ -250,6 +249,7 @@ export function verifyItems(
     if (significantWords.length === 0) {
       return {
         ...item,
+        sourceLines: inRangeLines,
         dueDate: verifiedDueDate,
         linkStatus: "unverified",
       };
@@ -270,7 +270,12 @@ export function verifyItems(
         ? "verified"
         : "unverified";
 
-    return { ...item, dueDate: verifiedDueDate, linkStatus };
+    return {
+      ...item,
+      sourceLines: inRangeLines,
+      dueDate: verifiedDueDate,
+      linkStatus,
+    };
   });
 }
 

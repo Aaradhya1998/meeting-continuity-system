@@ -165,11 +165,11 @@ describe("verifyItems", () => {
   });
 
   it("enforces the 60% significant-word overlap threshold", () => {
-    // Line 10 has 7 significant words; item A shares 5/8 (62.5% -> verified),
+    // Line 1 has 7 significant words; item A shares 5/8 (62.5% -> verified),
     // item B shares 4/7 (57.1% -> unverified).
     const thresholdLines: TranscriptLine[] = [
       {
-        line: 10,
+        line: 1,
         text: "alpha bravo charlie delta echo foxtrot golf",
       },
     ];
@@ -179,7 +179,7 @@ describe("verifyItems", () => {
       text: "alpha bravo charlie delta echo hotel india juliet",
       owner: null,
       dueDate: null,
-      sourceLines: [10],
+      sourceLines: [1],
     };
 
     const justBelow: RawExtractedItem = {
@@ -187,7 +187,7 @@ describe("verifyItems", () => {
       text: "alpha bravo charlie delta hotel india juliet",
       owner: null,
       dueDate: null,
-      sourceLines: [10],
+      sourceLines: [1],
     };
 
     const [aboveResult, belowResult] = verifyItems(
@@ -250,6 +250,83 @@ describe("verifyItems", () => {
     const verified = verifyItems(items, decisionLines, "2026-11-01");
     expect(verified).toHaveLength(1);
     expect(verified[0].dueDate).toBeNull();
+  });
+
+  it("strips out-of-range lines when in-range lines remain and verifies against remaining lines", () => {
+    const transcript34: TranscriptLine[] = Array.from(
+      { length: 34 },
+      (_, idx) => ({
+        line: idx + 1,
+        text:
+          idx + 1 === 11
+            ? "Alice: Move to three-week sprints starting November 10th."
+            : `Speaker: Line ${idx + 1}`,
+      })
+    );
+
+    const matchingItem: RawExtractedItem = {
+      type: "decision",
+      text: "Move to three-week sprints starting November 10th",
+      owner: null,
+      dueDate: null,
+      sourceLines: [11, 38],
+    };
+
+    const nonMatchingItem: RawExtractedItem = {
+      type: "decision",
+      text: "Completely unrelated vendor contract renewal",
+      owner: null,
+      dueDate: null,
+      sourceLines: [11, 38],
+    };
+
+    const [verifiedMatch, verifiedMismatch] = verifyItems(
+      [matchingItem, nonMatchingItem],
+      transcript34
+    );
+
+    expect(verifiedMatch.sourceLines).toEqual([11]);
+    expect(verifiedMatch.linkStatus).toBe("verified");
+
+    expect(verifiedMismatch.sourceLines).toEqual([11]);
+    expect(verifiedMismatch.linkStatus).toBe("unverified");
+  });
+
+  it("keeps original sourceLines and marks unverified when all cited lines are out of range or 0", () => {
+    const transcript34: TranscriptLine[] = Array.from(
+      { length: 34 },
+      (_, idx) => ({
+        line: idx + 1,
+        text: `Speaker: Line ${idx + 1}`,
+      })
+    );
+
+    const outOfRangeOnly: RawExtractedItem = {
+      type: "decision",
+      text: "Go back to two-week sprints",
+      owner: null,
+      dueDate: null,
+      sourceLines: [38],
+    };
+
+    const zeroLine: RawExtractedItem = {
+      type: "action",
+      text: "Update the onboarding checklist",
+      owner: "Dev",
+      dueDate: null,
+      sourceLines: [0],
+    };
+
+    const [resOut, resZero] = verifyItems(
+      [outOfRangeOnly, zeroLine],
+      transcript34
+    );
+
+    expect(resOut.sourceLines).toEqual([38]);
+    expect(resOut.linkStatus).toBe("unverified");
+
+    expect(resZero.sourceLines).toEqual([0]);
+    expect(resZero.linkStatus).toBe("unverified");
   });
 });
 
