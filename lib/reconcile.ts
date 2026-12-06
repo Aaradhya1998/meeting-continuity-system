@@ -288,7 +288,8 @@ export function findReversals(
             earlierNorm.valueTokens,
             laterNorm.valueTokens
           );
-          const hasOpposingDiff = earlierSignal !== laterSignal;
+          // Opposing words only count when the two decisions state different values.
+          const hasOpposingDiff = hasValueDiff && earlierSignal !== laterSignal;
 
           if (!hasValueDiff && !hasOpposingDiff) {
             continue;

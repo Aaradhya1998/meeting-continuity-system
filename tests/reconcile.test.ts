@@ -240,6 +240,51 @@ describe("findReversals", () => {
 
     expect(result.value).toHaveLength(0);
   });
+
+  it("ignores opposing word when both decisions state the same value tokens", () => {
+    const series: Series = {
+      id: "s-same-value-revert",
+      name: "Same Value Revert",
+      meetings: [
+        {
+          id: "m-1",
+          date: "2026-11-03",
+          title: "Meeting 1",
+          transcriptLines: [],
+          status: "extracted",
+          items: [
+            makeItem({
+              id: "sprint-1",
+              text: "Sprint length will be two weeks starting November 17th",
+              sourceLines: [5],
+              firstSeenMeetingId: "m-1",
+            }),
+          ],
+        },
+        {
+          id: "m-2",
+          date: "2026-11-17",
+          title: "Meeting 2",
+          transcriptLines: [],
+          status: "extracted",
+          items: [
+            makeItem({
+              id: "sprint-2",
+              text: "Revert to two-week sprints starting November 17th.",
+              sourceLines: [8],
+              firstSeenMeetingId: "m-2",
+            }),
+          ],
+        },
+      ],
+    };
+
+    const result = findReversals(series);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value).toHaveLength(0);
+  });
 });
 
 describe("findSuggestedClosures", () => {
