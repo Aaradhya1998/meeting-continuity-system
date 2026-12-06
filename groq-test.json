@@ -1,0 +1,17 @@
+{
+    "messages":  [
+                     {
+                         "content":  "Return only JSON.",
+                         "role":  "system"
+                     },
+                     {
+                         "content":  "Return {\"ok\": true} as JSON.",
+                         "role":  "user"
+                     }
+                 ],
+    "model":  "openai/gpt-oss-20b",
+    "response_format":  {
+                            "type":  "json_object"
+                        },
+    "temperature":  0
+}

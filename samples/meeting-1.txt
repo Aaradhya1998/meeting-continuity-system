@@ -1,0 +1,32 @@
+Aisha: Okay, let's start. Product weekly, November 3rd. Priya, you're first on the vendor update.
+Priya: Sure. We have three vendors shortlisted for the analytics tool. Two of them quoted above budget.
+Aisha: Which one is closest to budget?
+Priya: The third one, Lumen Metrics. They're about twelve percent over.
+Marcus: Twelve percent is a lot if we're already tight on the Q4 budget.
+Aisha: Agreed. Let's not decide today. Priya, can you send the full vendor comparison?
+Priya: Yes, I'll send the vendor list to the group by Friday.
+Aisha: Good. Next item: sprint length.
+Dev: Two-week sprints have been fine, but the team keeps running out of time on QA.
+Marcus: I'd like to try three-week sprints for November so QA has room.
+Aisha: Let's decide this now. We'll move to three-week sprints starting November 10th. That's the decision.
+Dev: I'm not fully convinced. Three weeks means feedback comes later.
+Aisha: Noted, Dev. Please put your concern in the retro notes so we can revisit it.
+Dev: Fine. I'd like that recorded as a disagreement.
+Aisha: Recorded. Next, the pricing page.
+Marcus: I want to show two pricing options next week. One is per seat, one is per usage.
+Aisha: Can you have those ready?
+Marcus: I'll draft both options and share them by November 7th.
+Aisha: Great. Pricing changes shouldn't go out before the customer survey closes, so we'll hold any price change until the survey results are in.
+Priya: The survey closes on the 20th, right?
+Aisha: Yes. Okay, the mobile dark mode request. It's a nice-to-have.
+Marcus: I'd push it to Q1. We have bigger things this quarter.
+Aisha: We'll defer dark mode to Q1 and revisit it in January.
+Dev: Someone should update the onboarding doc. The new hires are getting outdated steps.
+Aisha: Right. Who can take that?
+Dev: I don't know, maybe whoever has time this sprint.
+Aisha: Let's leave it open and come back to it.
+Priya: Also, the staging server went down twice last week. Someone should look into that.
+Aisha: That's a real concern. Dev, can you check the logs?
+Dev: I can look at it, but I'm already on the release.
+Aisha: Let's put it on the list and see who has room next week.
+Aisha: Anything else? Okay, we'll wrap up. Thanks, everyone.

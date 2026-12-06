@@ -1,0 +1,31 @@
+Aisha: Product weekly, November 17th. Let's start with pricing, since the survey closed on the 20th and results are in.
+Marcus: The survey shows most small customers prefer per usage. Enterprise customers prefer per seat.
+Priya: That split makes it hard to pick one model.
+Aisha: We need to decide. Marcus, what's your recommendation?
+Marcus: I'd go per usage for small plans and per seat for enterprise. Two models, one product.
+Dev: That doubles the billing work. I think it's too much for this quarter.
+Priya: Lumen Metrics confirmed the twelve percent overage. Finance hasn't approved it yet.
+Aisha: Okay, decision time. We'll go with per usage only, for everyone. Enterprise can get a custom contract later.
+Marcus: That's a change from what I proposed. I'm not sure it's the right call.
+Aisha: It's decided, Marcus. We can revisit enterprise pricing in Q1.
+Marcus: Fine, but I'd like my concern recorded.
+Aisha: Recorded. Next, the analytics vendor.
+Priya: Finance wants to wait on the Lumen Metrics contract until the budget review in December.
+Aisha: So we don't sign now. We'll decide in December.
+Priya: Okay. I'll let finance know.
+Aisha: Next item, the onboarding doc. Where are we?
+Aisha: I said I'd update it by the end of the month, but I haven't started. Can someone else take it?
+Dev: I can help review it once there's a draft.
+Aisha: Let's keep it with me and I'll try to have it done by the 24th.
+Dev: Okay. And the staging ticket? The memory leak?
+Dev: I still haven't opened it. Sorry, I've been on release fixes.
+Aisha: That's a problem, since it's been open for two weeks. Dev, please open it today.
+Dev: I will.
+Aisha: The support ticket report is still unowned too.
+Priya: I can take the report, but I need the ticket data from support first.
+Aisha: Let's make that yours, Priya. Ask support for the data by Wednesday.
+Priya: Okay, I'll ask.
+Aisha: Anything else? Dark mode?
+Marcus: Still deferred to Q1, but support got two more requests this week.
+Aisha: We'll leave it deferred and review in January.
+Aisha: Good. Thanks, everyone. We're done.

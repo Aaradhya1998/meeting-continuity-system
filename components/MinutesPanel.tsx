@@ -1,0 +1,203 @@
+"use client";
+
+import type { Item, ItemFlag, ItemType, MeetingStatus } from "@/lib/schema";
+import { Button } from "./Button";
+
+const SECTION_ORDER: Array<{ type: ItemType; heading: string }> = [
+  { type: "decision", heading: "Decisions" },
+  { type: "action", heading: "Actions" },
+  { type: "dissent", heading: "Dissent" },
+  { type: "deferred", heading: "Deferred" },
+];
+
+const FLAG_LABELS: Record<ItemFlag, string> = {
+  needs_owner: "Needs owner",
+  no_due_date: "No due date",
+  unclear: "Unclear",
+  unverified: "Unverified",
+};
+
+const TYPE_LABELS: Record<ItemType, string> = {
+  decision: "Decision",
+  action: "Action",
+  dissent: "Dissent",
+  deferred: "Deferred",
+};
+
+function formatSourceRange(sourceLines: number[]): {
+  shortLabel: string;
+  ariaLabel: string;
+  firstLine: number;
+} {
+  const sorted = [...sourceLines].sort((a, b) => a - b);
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (first === last) {
+    return {
+      shortLabel: `Source L${first}`,
+      ariaLabel: `Source line ${first}`,
+      firstLine: first,
+    };
+  }
+  return {
+    shortLabel: `Source L${first}–${last}`,
+    ariaLabel: `Source lines ${first} to ${last}`,
+    firstLine: first,
+  };
+}
+
+interface MinutesPanelProps {
+  items: Item[];
+  status: MeetingStatus;
+  hasTranscript: boolean;
+  extracting: boolean;
+  error: string | null;
+  onExtract: () => void;
+  onSelectSourceLines: (lines: number[]) => void;
+}
+
+export function MinutesPanel({
+  items,
+  status,
+  hasTranscript,
+  extracting,
+  error,
+  onExtract,
+  onSelectSourceLines,
+}: MinutesPanelProps) {
+  function handleSourceClick(lines: number[]) {
+    onSelectSourceLines(lines);
+    const first = Math.min(...lines);
+    const target = document.getElementById(`L${first}`);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  return (
+    <section aria-labelledby="minutes-heading" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#967060]/40 pb-3">
+        <h2
+          id="minutes-heading"
+          className="text-lg font-semibold text-[#4A3028]"
+        >
+          Minutes
+        </h2>
+        <Button
+          type="button"
+          onClick={onExtract}
+          loading={extracting}
+          loadingLabel="Extracting…"
+          disabled={!hasTranscript}
+        >
+          {status === "extracted" ? "Re-extract minutes" : "Extract minutes"}
+        </Button>
+      </div>
+
+      {!hasTranscript && (
+        <p className="text-[15px] text-[#967060]">
+          Save a transcript below before extracting minutes.
+        </p>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#967060] bg-[#F3FAFF] p-4"
+        >
+          <p className="text-[15px] text-[#B91C1C]">{error}</p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onExtract}
+            disabled={extracting || !hasTranscript}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {status === "extracted" && items.length === 0 && !error && (
+        <p className="text-[15px] text-[#967060]">
+          No decisions, actions, dissent, or deferred items were found in this
+          transcript.
+        </p>
+      )}
+
+      {items.length > 0 && (
+        <div className="space-y-6">
+          {SECTION_ORDER.map(({ type, heading }) => {
+            const group = items.filter((item) => item.type === type);
+            if (group.length === 0) return null;
+
+            return (
+              <div key={type} className="space-y-2">
+                <h3 className="text-base font-semibold text-[#4A3028]">
+                  {heading}
+                </h3>
+                <ul className="divide-y divide-[#967060]/30 rounded-md border border-[#967060]/60 bg-[#F3FAFF]">
+                  {group.map((item) => {
+                    const source = formatSourceRange(item.sourceLines);
+                    const typeColorClass =
+                      item.type === "decision"
+                        ? "text-[#426B8F]"
+                        : "text-[#4A3028]";
+
+                    return (
+                      <li key={item.id} className="space-y-2 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <span
+                              className={`block text-xs font-semibold uppercase tracking-wide ${typeColorClass}`}
+                            >
+                              {TYPE_LABELS[item.type]}
+                            </span>
+                            <p className="text-[15px] text-[#4A3028]">
+                              {item.text}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            aria-label={source.ariaLabel}
+                            onClick={() => handleSourceClick(item.sourceLines)}
+                            className="shrink-0 px-2.5 py-1 text-sm"
+                          >
+                            {source.shortLabel}
+                          </Button>
+                        </div>
+
+                        {(item.owner || item.dueDate || item.flags.length > 0) && (
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            {item.owner && (
+                              <span className="text-[#4A3028]">
+                                Owner: {item.owner}
+                              </span>
+                            )}
+                            {item.dueDate && (
+                              <span className="font-mono text-[#967060]">
+                                Due: {item.dueDate}
+                              </span>
+                            )}
+                            {item.flags.map((flag) => (
+                              <span
+                                key={flag}
+                                className="rounded border border-[#967060] px-2 py-0.5 text-[#4A3028]"
+                              >
+                                {FLAG_LABELS[flag]}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -8,13 +8,18 @@ interface TranscriptEditorProps {
   seriesId: string;
   meetingId: string;
   initialLines: TranscriptLine[];
+  highlightedLines?: number[];
+  onLinesSaved?: (lines: TranscriptLine[]) => void;
 }
 
 export function TranscriptEditor({
   seriesId,
   meetingId,
   initialLines,
+  highlightedLines = [],
+  onLinesSaved,
 }: TranscriptEditorProps) {
+  const highlightedSet = new Set(highlightedLines);
   const [text, setText] = useState(() =>
     initialLines.map((line) => line.text).join("\n")
   );
@@ -52,6 +57,7 @@ export function TranscriptEditor({
       }
 
       setLines(data.meeting.transcriptLines);
+      onLinesSaved?.(data.meeting.transcriptLines);
       setSavedNotice(
         `Saved ${data.meeting.transcriptLines.length} ${
           data.meeting.transcriptLines.length === 1 ? "line" : "lines"
@@ -120,20 +126,25 @@ export function TranscriptEditor({
           </p>
         ) : (
           <ol className="divide-y divide-[#967060]/20 rounded-md border border-[#967060]/50 bg-[#F3FAFF]">
-            {lines.map((entry) => (
-              <li
-                key={entry.line}
-                id={`L${entry.line}`}
-                className="flex gap-4 px-3 py-1.5 font-mono text-[13px] leading-relaxed text-[#4A3028]"
-              >
-                <span className="w-10 shrink-0 select-none text-right text-[#967060]">
-                  {entry.line}
-                </span>
-                <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
-                  {entry.text}
-                </span>
-              </li>
-            ))}
+            {lines.map((entry) => {
+              const isHighlighted = highlightedSet.has(entry.line);
+              return (
+                <li
+                  key={entry.line}
+                  id={`L${entry.line}`}
+                  className={`flex gap-4 px-3 py-1.5 font-mono text-[13px] leading-relaxed text-[#4A3028] transition-colors duration-150 ${
+                    isHighlighted ? "bg-[#A9D8FF]" : ""
+                  }`}
+                >
+                  <span className="w-10 shrink-0 select-none text-right text-[#967060]">
+                    {entry.line}
+                  </span>
+                  <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
+                    {entry.text}
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         )}
       </section>

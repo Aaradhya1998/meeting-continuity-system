@@ -1,0 +1,59 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { extractMeeting } from "@/lib/extract-service";
+import { jsonError, validateIdParam } from "../../../../../_helpers";
+
+const ExtractBodySchema = z.object({
+  force: z.boolean().optional(),
+});
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ seriesId: string; meetingId: string }> }
+) {
+  const { seriesId, meetingId } = await context.params;
+  const seriesIdError = validateIdParam(seriesId, "series ID");
+  if (seriesIdError) {
+    return seriesIdError;
+  }
+  const meetingIdError = validateIdParam(meetingId, "meeting ID");
+  if (meetingIdError) {
+    return meetingIdError;
+  }
+
+  let force = false;
+  const rawBody = await request.text();
+  if (rawBody.trim().length > 0) {
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(rawBody);
+    } catch {
+      return jsonError(400, "Request body must be valid JSON.");
+    }
+    const parsed = ExtractBodySchema.safeParse(parsedJson);
+    if (!parsed.success) {
+      return jsonError(400, "Invalid request payload.");
+    }
+    force = parsed.data.force ?? false;
+  }
+
+  const result = await extractMeeting(seriesId, meetingId, { force });
+  if (!result.ok) {
+    console.error(`[extract] route_failure reason=${result.error.code}`);
+    switch (result.error.code) {
+      case "INVALID_ID":
+        return jsonError(400, result.error.message);
+      case "SERIES_NOT_FOUND":
+      case "MEETING_NOT_FOUND":
+        return jsonError(404, result.error.message);
+      case "NO_TRANSCRIPT":
+        return jsonError(409, result.error.message);
+      case "EXTRACTION_FAILED":
+        return jsonError(502, result.error.message);
+      default:
+        return jsonError(500, "An unexpected error occurred.");
+    }
+  }
+
+  return NextResponse.json({ meeting: result.value });
+}

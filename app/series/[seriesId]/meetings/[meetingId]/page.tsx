@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { TranscriptEditor } from "@/components/TranscriptEditor";
+import { MeetingWorkspace } from "@/components/MeetingWorkspace";
 import { isValidId } from "@/lib/ids";
 import { getSeries } from "@/lib/store";
 
@@ -54,10 +54,12 @@ async function MeetingDetail({
         </div>
       </header>
 
-      <TranscriptEditor
+      <MeetingWorkspace
         seriesId={series.id}
         meetingId={meeting.id}
         initialLines={meeting.transcriptLines}
+        initialItems={meeting.items}
+        initialStatus={meeting.status}
       />
     </div>
   );

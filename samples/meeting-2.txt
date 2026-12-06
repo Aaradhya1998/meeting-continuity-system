@@ -1,0 +1,28 @@
+Aisha: Product weekly, November 10th. Let's start with action items from last week.
+Aisha: Priya, did you send the vendor list?
+Priya: I sent the vendor comparison on Thursday. I'll confirm with finance on the Lumen Metrics number next.
+Aisha: Good. Marcus, pricing options?
+Marcus: Both drafts are ready. Per seat is simpler to explain. Per usage matches how customers actually use the product.
+Priya: Per usage could make revenue harder to forecast.
+Marcus: True, but it's fairer for small customers.
+Aisha: We still can't change pricing before the survey closes on the 20th, so we'll hold it. Next item: sprint length.
+Dev: Three-week sprints started today. Honestly, I think we should go back to two weeks.
+Marcus: The QA backlog is smaller already, so I'd keep three weeks.
+Aisha: Okay, let's decide. We're going back to two-week sprints starting November 17th. We reverse last week's decision.
+Marcus: Fine, but I want the QA time protected in the next sprint.
+Aisha: Agreed. Dev, you're right that feedback was slow. Please note the reason in the retro.
+Dev: Will do.
+Aisha: Next, the onboarding doc.
+Dev: Nobody picked it up. It's still outdated.
+Aisha: Aisha will take it. I'll update the onboarding doc by the end of the month.
+Priya: Good. The staging server thing?
+Dev: I checked the logs. It was a memory leak in the job runner. I'll open a ticket, but I haven't assigned it yet.
+Aisha: Let's have someone own that ticket. Who can take it?
+Dev: I'll try, but it might take a few weeks.
+Aisha: Okay, we'll track it as an open item. Dev, please confirm by Friday.
+Marcus: Can we also talk about the dark mode request again? Someone asked in support this week.
+Aisha: We deferred it to Q1. Let's keep it there unless more customers ask.
+Marcus: Fair. I'll note the request count.
+Priya: Also, customer support wants a weekly report on ticket volume. Who owns that?
+Aisha: Let's make that a question for next week. Nobody has taken it yet.
+Aisha: Okay, I think we're done. Thanks, everyone.
