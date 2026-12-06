@@ -103,7 +103,7 @@ export default function LoginPage(context: {
         </Suspense>
 
         <details className="border-t border-mocha/20 pt-4">
-          <summary className="cursor-pointer text-sm font-medium text-denim hover:underline">
+          <summary className="cursor-pointer rounded text-sm font-medium text-denim hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
             Forgot password?
           </summary>
           <form action={forgotPasswordAction} className="mt-3 space-y-3">
