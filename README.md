@@ -4,7 +4,13 @@ Meetings don't connect. This app treats recurring meetings as one connected seri
 
 ## Status
 
-MVP (Parts 1–5 and UI/extraction polish), Level 1 (Reconciliation), Level 2a (Supabase storage), Catch me up briefing, Level 3 (Password login and roles), and Teams are complete. Deployment (for example, to Vercel) is not done yet.
+MVP (Parts 1–5 and UI/extraction polish), Level 1 (Reconciliation), Level 2a (Supabase storage), Catch me up briefing, Level 3 (Password login and roles), and Teams are complete.
+
+## Live demo
+
+- **Live app:** https://meeting-continuity-system.vercel.app
+- **Deployment:** Deployed on Vercel from the `main` branch of this repository.
+- **Access:** Sign-in is by invitation only (no public sign-up). Judges can review the source code in this repository without signing in.
 
 ## Stack
 
