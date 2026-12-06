@@ -1,0 +1,17 @@
+Lena: Tech logs, November 5th. Let's start with the deploy window.
+Ravi: The current window is Thursday evening. It keeps clashing with the support handover.
+Lena: Okay, let's move the deploy window to Tuesday mornings starting next week. That's the decision.
+Ravi: Fine by me.
+Sam: The log retention job failed twice last week. Someone should look into the storage cost.
+Lena: Good catch. Who can take it?
+Sam: I can look at it after the release, probably next Wednesday.
+Lena: Sam will check the retention job and report by November 12th.
+Ravi: I'd like to keep the old alerting rules until the new dashboard is live. I'm not convinced the new ones are ready.
+Lena: Noted, Ravi. Let's record that as a disagreement.
+Ravi: Recorded. Thanks.
+Lena: Next, the staging database migration.
+Sam: It's ready but it needs a second reviewer. Nobody has picked that up yet.
+Lena: We'll defer the migration to the next sprint and find a reviewer then.
+Ravi: I'll update the on-call runbook this week, if no one else is doing it.
+Lena: Good, Ravi, please share the runbook by Friday.
+Lena: Anything else? Okay, thanks everyone.

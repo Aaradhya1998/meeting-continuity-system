@@ -1,0 +1,14 @@
+Lena: Tech logs, November 12th. Let's start with the deploy window.
+Ravi: We moved it to Tuesday mornings last week, and the first release went fine.
+Sam: The retention job is fixed, but I haven't sent the report yet.
+Lena: Okay, Sam, please send the report by Friday.
+Lena: The deploy window. Some people in support say Tuesday mornings are too early for them.
+Ravi: Then let's keep Tuesday, but move the window to Tuesday at ten.
+Lena: Agreed. We're going back to Thursday evenings instead of Tuesday mornings. That's the decision, we reverse last week.
+Ravi: I'm fine with that, but I want the alerting rules kept until the dashboard is live.
+Lena: Recorded. Ravi, you still own the runbook update.
+Ravi: Yes, I'll share it by Friday.
+Lena: The staging migration still needs a reviewer. Who can take it?
+Sam: I'll review it if someone else does the schema check.
+Lena: Okay, the reviewer question stays open. Let's pick it up next week.
+Lena: Thanks everyone, that's all.
