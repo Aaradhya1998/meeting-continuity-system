@@ -4,7 +4,7 @@ Meetings don't connect. This app treats recurring meetings as one connected seri
 
 ## Status
 
-MVP (Parts 1–5 and UI/extraction polish), Level 1 (Reconciliation), Level 2a (Supabase storage), Catch me up briefing, Level 3 (Password login and roles), and Teams are complete.
+MVP (Parts 1–5 and UI/extraction polish), Level 1 (Reconciliation), Level 2a (Supabase storage), Catch me up briefing, Level 3 (Password login and roles), Teams, and Vercel deployment (`maxDuration = 60` on LLM routes) are complete.
 
 ## Live demo
 
@@ -88,7 +88,7 @@ Each run creates new demo series (`Product Weekly (demo)` and `Tech logs (demo)`
 ## Scripts
 
 - `npm run dev`: start the Next.js development server
-- `npm test`: run Vitest unit and route tests (`15` files, `94` tests)
+- `npm test`: run Vitest unit and route tests (`18` files, `109` tests)
 - `npm run build`: production build and TypeScript check
 - `npm audit`: check dependencies
 - `.\scripts\seed-demo.ps1`: API-based demo data seeder (see [Demo seed](#demo-seed))
@@ -117,12 +117,10 @@ Each run creates new demo series (`Product Weekly (demo)` and `Tech logs (demo)`
 
 - No rate limiting on login, extraction, or briefing endpoints.
 - Last-writer-wins on saves, with no `updated_at` optimistic concurrency conflict check.
-- Reconciliation false positives are possible (for example, a decision containing `"revert"` with the same value may still pair if subject words overlap).
+- Reconciliation false positives are possible on paraphrased decisions because reconciliation uses heuristic rules, not a person.
 - Similar wording across meetings (such as dark mode or pricing items) is not always merged across meetings.
-- Decisions are reconciled by heuristic rules, not by a person.
 - Extraction varies between runs; the same transcript can produce different item wording or counts.
 - The Supabase free project pauses after inactivity.
 - Gemini (`gemini-3.5-flash-lite`) and Groq (`openai/gpt-oss-20b`) model names and free-tier limits change and must be rechecked before a demo.
-- No deployment yet (Vercel is not set up).
 - No audit log.
 - No multi-language support.
