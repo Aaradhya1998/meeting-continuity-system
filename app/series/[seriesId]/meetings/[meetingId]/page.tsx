@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { MeetingWorkspace } from "@/components/MeetingWorkspace";
 import { isValidId } from "@/lib/ids";
 import { getSeries } from "@/lib/store";
@@ -23,7 +23,7 @@ async function MeetingDetail({
       notFound();
     }
     return (
-      <p role="alert" className="text-sm text-[#B91C1C]">
+      <p role="alert" className="text-sm text-overdue">
         Could not load meeting. Please try again.
       </p>
     );
@@ -37,22 +37,19 @@ async function MeetingDetail({
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2 border-b border-[#967060]/40 pb-6">
-        <Link
-          href={`/series/${series.id}`}
-          className="inline-block text-sm font-medium text-[#426B8F] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF]"
-        >
-          ← {series.name}
-        </Link>
+      <div className="space-y-2 border-b border-mocha/30 pb-6">
+        <Breadcrumbs
+          items={[
+            { label: "Series", href: "/" },
+            { label: series.name, href: `/series/${series.id}` },
+            { label: meeting.title },
+          ]}
+        />
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-2xl font-semibold text-[#4A3028]">
-            {meeting.title}
-          </h1>
-          <span className="font-mono text-sm text-[#967060]">
-            {meeting.date}
-          </span>
+          <h1 className="text-2xl font-semibold text-cocoa">{meeting.title}</h1>
+          <span className="font-mono text-sm text-cocoa/80">{meeting.date}</span>
         </div>
-      </header>
+      </div>
 
       <MeetingWorkspace
         seriesId={series.id}
@@ -69,10 +66,10 @@ export default function MeetingPage(context: {
   params: Promise<{ seriesId: string; meetingId: string }>;
 }) {
   return (
-    <main className="mx-auto max-w-[960px] px-6 py-10">
+    <main className="mx-auto max-w-[960px] px-4 py-8 sm:px-6">
       <Suspense
         fallback={
-          <p className="text-[15px] text-[#967060]">Loading meeting…</p>
+          <p className="text-[15px] text-cocoa/80">Loading meeting…</p>
         }
       >
         <MeetingDetail paramsPromise={context.params} />

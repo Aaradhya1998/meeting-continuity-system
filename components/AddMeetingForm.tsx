@@ -64,14 +64,14 @@ export function AddMeetingForm({ seriesId }: AddMeetingFormProps) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Sprint 14 Review"
-            className="mt-1.5 w-full rounded-md border border-[#967060] bg-[#F3FAFF] px-3 py-2 text-[15px] text-[#4A3028] placeholder:text-[#967060] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF]"
+            className="mt-1.5 w-full rounded-md border border-mocha bg-surface px-3 py-2 text-[15px] text-cocoa placeholder:text-mocha focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           />
         </div>
 
         <div>
           <label
             htmlFor="meeting-date"
-            className="block text-sm font-medium text-[#4A3028]"
+            className="block text-sm font-medium text-cocoa"
           >
             Date
           </label>
@@ -82,7 +82,7 @@ export function AddMeetingForm({ seriesId }: AddMeetingFormProps) {
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="mt-1.5 w-full rounded-md border border-[#967060] bg-[#F3FAFF] px-3 py-2 text-[15px] text-[#4A3028] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF]"
+            className="mt-1.5 w-full rounded-md border border-mocha bg-surface px-3 py-2 text-[15px] text-cocoa focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           />
         </div>
 

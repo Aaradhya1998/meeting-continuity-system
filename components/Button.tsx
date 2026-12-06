@@ -10,17 +10,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#426B8F] text-[#F3FAFF] hover:bg-[#365876]",
+    "bg-denim text-cloud hover:bg-denim-hover",
   secondary:
-    "bg-[#F3FAFF] text-[#4A3028] border border-[#967060] hover:bg-[#E5F3FF]",
+    "bg-surface text-cocoa border border-mocha hover:bg-cloud",
   ghost:
-    "bg-transparent text-[#426B8F] hover:bg-[#A9D8FF]/30",
+    "bg-transparent text-denim hover:bg-sky/30",
 };
 
 const BASE_CLASSES =
   "inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-[15px] font-medium " +
   "transition duration-150 ease-out hover:-translate-y-px active:scale-[0.97] " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF] " +
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-cloud " +
   "disabled:opacity-40 disabled:pointer-events-none " +
   "motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100";
 

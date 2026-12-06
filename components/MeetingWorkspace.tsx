@@ -72,24 +72,28 @@ export function MeetingWorkspace({
   }
 
   return (
-    <div className="space-y-10">
-      <MinutesPanel
-        items={items}
-        status={status}
-        hasTranscript={lines.length > 0}
-        extracting={extracting}
-        error={extractError}
-        onExtract={handleExtract}
-        onSelectSourceLines={setHighlightedLines}
-      />
+    <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
+      <div className="min-w-0">
+        <TranscriptEditor
+          seriesId={seriesId}
+          meetingId={meetingId}
+          initialLines={initialLines}
+          highlightedLines={highlightedLines}
+          onLinesSaved={handleLinesSaved}
+        />
+      </div>
 
-      <TranscriptEditor
-        seriesId={seriesId}
-        meetingId={meetingId}
-        initialLines={initialLines}
-        highlightedLines={highlightedLines}
-        onLinesSaved={handleLinesSaved}
-      />
+      <div className="min-w-0">
+        <MinutesPanel
+          items={items}
+          status={status}
+          hasTranscript={lines.length > 0}
+          extracting={extracting}
+          error={extractError}
+          onExtract={handleExtract}
+          onSelectSourceLines={setHighlightedLines}
+        />
+      </div>
     </div>
   );
 }

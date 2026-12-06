@@ -2,11 +2,24 @@
 
 :root {
   --cloud-white: #F3FAFF;
+  --surface-white: #FFFFFF;
   --clear-sky: #A9D8FF;
   --denim-blue: #426B8F;
+  --denim-blue-hover: #365876;
   --soft-mocha: #967060;
   --cocoa-brown: #4A3028;
   --overdue: #B91C1C;
+}
+
+@theme inline {
+  --color-cloud: var(--cloud-white);
+  --color-surface: var(--surface-white);
+  --color-sky: var(--clear-sky);
+  --color-denim: var(--denim-blue);
+  --color-denim-hover: var(--denim-blue-hover);
+  --color-mocha: var(--soft-mocha);
+  --color-cocoa: var(--cocoa-brown);
+  --color-overdue: var(--overdue);
 }
 
 body {

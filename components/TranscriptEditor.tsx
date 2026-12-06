@@ -71,72 +71,76 @@ export function TranscriptEditor({
   }
 
   return (
-    <div className="space-y-8">
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <label
-          htmlFor="transcript-input"
-          className="block text-sm font-medium text-[#4A3028]"
-        >
-          Paste transcript
-        </label>
-        <textarea
-          id="transcript-input"
-          name="transcript"
-          rows={10}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Paste meeting transcript here…"
-          className="w-full rounded-md border border-[#967060] bg-[#F3FAFF] p-3 font-mono text-[13px] leading-relaxed text-[#4A3028] placeholder:text-[#967060] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF]"
-        />
-
-        <div className="flex flex-wrap items-center gap-4">
+    <div className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="overflow-hidden rounded-lg border border-mocha/40 bg-surface"
+      >
+        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-mocha/30 bg-surface px-4 py-3">
+          <div className="flex items-baseline gap-2">
+            <label
+              htmlFor="transcript-input"
+              className="text-base font-semibold text-cocoa"
+            >
+              Transcript
+            </label>
+            <span className="text-xs text-cocoa/80">
+              {lines.length} {lines.length === 1 ? "line" : "lines"}
+            </span>
+          </div>
           <Button type="submit" loading={loading} loadingLabel="Saving…">
             Save transcript
           </Button>
-          {savedNotice && (
-            <span className="text-sm font-medium text-[#426B8F]">
-              {savedNotice}
-            </span>
-          )}
         </div>
 
-        {error && (
-          <p role="alert" className="text-sm text-[#B91C1C]">
-            {error}
-          </p>
-        )}
+        <div className="space-y-3 p-4">
+          <textarea
+            id="transcript-input"
+            name="transcript"
+            rows={8}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Paste meeting transcript here…"
+            className="w-full rounded-md border border-mocha/70 bg-cloud/50 p-3 font-mono text-[13px] leading-relaxed text-cocoa placeholder:text-mocha focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          />
+
+          {savedNotice && (
+            <p className="text-sm font-medium text-denim">{savedNotice}</p>
+          )}
+
+          {error && (
+            <p role="alert" className="text-sm text-overdue">
+              {error}
+            </p>
+          )}
+        </div>
       </form>
 
       <section aria-labelledby="transcript-lines-heading" className="space-y-3">
-        <div className="flex items-baseline justify-between border-b border-[#967060]/40 pb-2">
-          <h2
-            id="transcript-lines-heading"
-            className="text-lg font-semibold text-[#4A3028]"
-          >
-            Transcript lines
-          </h2>
-          <span className="text-sm text-[#967060]">
-            {lines.length} {lines.length === 1 ? "line" : "lines"}
-          </span>
-        </div>
+        <h2
+          id="transcript-lines-heading"
+          className="text-lg font-semibold text-cocoa"
+        >
+          Transcript lines
+        </h2>
 
         {lines.length === 0 ? (
-          <p className="text-[15px] text-[#967060]">
+          <p className="rounded-lg border border-mocha/40 bg-surface p-5 text-[15px] text-cocoa">
             No transcript saved yet. Paste one above and click Save transcript.
           </p>
         ) : (
-          <ol className="divide-y divide-[#967060]/20 rounded-md border border-[#967060]/50 bg-[#F3FAFF]">
+          <ol className="max-h-[540px] divide-y divide-mocha/20 overflow-y-auto rounded-lg border border-mocha/40 bg-surface">
             {lines.map((entry) => {
               const isHighlighted = highlightedSet.has(entry.line);
               return (
                 <li
                   key={entry.line}
                   id={`L${entry.line}`}
-                  className={`flex gap-4 px-3 py-1.5 font-mono text-[13px] leading-relaxed text-[#4A3028] transition-colors duration-150 ${
-                    isHighlighted ? "bg-[#A9D8FF]" : ""
+                  className={`flex gap-3 px-3 py-1.5 font-mono text-[13px] leading-relaxed text-cocoa transition-colors duration-150 ${
+                    isHighlighted ? "bg-sky" : ""
                   }`}
                 >
-                  <span className="w-10 shrink-0 select-none text-right text-[#967060]">
+                  <span className="w-8 shrink-0 select-none text-right text-mocha">
                     {entry.line}
                   </span>
                   <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">

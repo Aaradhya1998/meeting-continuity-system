@@ -58,7 +58,7 @@ export function CreateSeriesForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Product Weekly"
-            className="flex-1 rounded-md border border-[#967060] bg-[#F3FAFF] px-3 py-2 text-[15px] text-[#4A3028] placeholder:text-[#967060] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF]"
+            className="flex-1 rounded-md border border-mocha bg-surface px-3 py-2 text-[15px] text-cocoa placeholder:text-mocha focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           />
           <Button type="submit" loading={loading} loadingLabel="Creating…">
             Create series

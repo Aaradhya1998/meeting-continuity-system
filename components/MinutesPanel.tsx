@@ -77,12 +77,9 @@ export function MinutesPanel({
   }
 
   return (
-    <section aria-labelledby="minutes-heading" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#967060]/40 pb-3">
-        <h2
-          id="minutes-heading"
-          className="text-lg font-semibold text-[#4A3028]"
-        >
+    <section aria-labelledby="minutes-heading" className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-mocha/40 bg-surface px-4 py-3">
+        <h2 id="minutes-heading" className="text-lg font-semibold text-cocoa">
           Minutes
         </h2>
         <Button
@@ -97,17 +94,17 @@ export function MinutesPanel({
       </div>
 
       {!hasTranscript && (
-        <p className="text-[15px] text-[#967060]">
-          Save a transcript below before extracting minutes.
+        <p className="rounded-lg border border-mocha/40 bg-surface p-5 text-[15px] text-cocoa">
+          Save a transcript before extracting minutes.
         </p>
       )}
 
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#967060] bg-[#F3FAFF] p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-mocha/60 bg-surface p-4"
         >
-          <p className="text-[15px] text-[#B91C1C]">{error}</p>
+          <p className="text-[15px] text-overdue">{error}</p>
           <Button
             type="button"
             variant="secondary"
@@ -120,7 +117,7 @@ export function MinutesPanel({
       )}
 
       {status === "extracted" && items.length === 0 && !error && (
-        <p className="text-[15px] text-[#967060]">
+        <p className="rounded-lg border border-mocha/40 bg-surface p-5 text-[15px] text-cocoa">
           No decisions, actions, dissent, or deferred items were found in this
           transcript.
         </p>
@@ -133,20 +130,21 @@ export function MinutesPanel({
             if (group.length === 0) return null;
 
             return (
-              <div key={type} className="space-y-2">
-                <h3 className="text-base font-semibold text-[#4A3028]">
+              <div key={type} className="space-y-2.5">
+                <h3 className="text-base font-semibold text-cocoa">
                   {heading}
                 </h3>
-                <ul className="divide-y divide-[#967060]/30 rounded-md border border-[#967060]/60 bg-[#F3FAFF]">
+                <ul className="space-y-2.5">
                   {group.map((item) => {
                     const source = formatSourceRange(item.sourceLines);
                     const typeColorClass =
-                      item.type === "decision"
-                        ? "text-[#426B8F]"
-                        : "text-[#4A3028]";
+                      item.type === "decision" ? "text-denim" : "text-mocha";
 
                     return (
-                      <li key={item.id} className="space-y-2 p-4">
+                      <li
+                        key={item.id}
+                        className="space-y-2 rounded-lg border border-mocha/40 bg-surface p-4"
+                      >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0 flex-1 space-y-1">
                             <span
@@ -154,9 +152,7 @@ export function MinutesPanel({
                             >
                               {TYPE_LABELS[item.type]}
                             </span>
-                            <p className="text-[15px] text-[#4A3028]">
-                              {item.text}
-                            </p>
+                            <p className="text-[15px] text-cocoa">{item.text}</p>
                           </div>
                           <Button
                             type="button"
@@ -169,22 +165,24 @@ export function MinutesPanel({
                           </Button>
                         </div>
 
-                        {(item.owner || item.dueDate || item.flags.length > 0) && (
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {(item.owner ||
+                          item.dueDate ||
+                          item.flags.length > 0) && (
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-cocoa/80">
                             {item.owner && (
-                              <span className="text-[#4A3028]">
+                              <span className="text-cocoa">
                                 Owner: {item.owner}
                               </span>
                             )}
                             {item.dueDate && (
-                              <span className="font-mono text-[#967060]">
+                              <span className="font-mono">
                                 Due: {item.dueDate}
                               </span>
                             )}
                             {item.flags.map((flag) => (
                               <span
                                 key={flag}
-                                className="rounded border border-[#967060] px-2 py-0.5 text-[#4A3028]"
+                                className="rounded border border-mocha px-2 py-0.5 text-cocoa"
                               >
                                 {FLAG_LABELS[flag]}
                               </span>

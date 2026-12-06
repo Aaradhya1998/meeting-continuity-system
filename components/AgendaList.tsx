@@ -54,7 +54,7 @@ export function AgendaList({ seriesId, initialEntries }: AgendaListProps) {
 
   if (initialEntries.length === 0) {
     return (
-      <p className="rounded-md border border-[#967060]/50 bg-[#F3FAFF] p-6 text-[15px] text-[#4A3028]">
+      <p className="rounded-lg border border-mocha/40 bg-surface p-6 text-[15px] text-cocoa">
         Nothing carried forward yet.
       </p>
     );
@@ -63,26 +63,29 @@ export function AgendaList({ seriesId, initialEntries }: AgendaListProps) {
   return (
     <div className="space-y-4">
       {error && (
-        <p role="alert" className="text-sm text-[#B91C1C]">
+        <p role="alert" className="text-sm text-overdue">
           {error}
         </p>
       )}
 
-      <ul className="divide-y divide-[#967060]/30 rounded-md border border-[#967060]/60 bg-[#F3FAFF]">
+      <ul className="space-y-3">
         {initialEntries.map((entry) => {
           const isDone = Boolean(doneIds[entry.id]);
           const isSaving = savingId === entry.id;
 
           return (
-            <li key={entry.id} className="space-y-2 p-4">
+            <li
+              key={entry.id}
+              className="space-y-2.5 rounded-lg border border-mocha/40 bg-surface p-5"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <span className="block text-xs font-semibold uppercase tracking-wide text-[#4A3028]">
+                  <span className="block text-xs font-semibold uppercase tracking-wide text-mocha">
                     {entry.type === "action" ? "Action" : "Deferred"}
                   </span>
                   <p
                     className={`text-[15px] ${
-                      isDone ? "text-[#967060] line-through" : "text-[#4A3028]"
+                      isDone ? "text-cocoa/70 line-through" : "text-cocoa"
                     }`}
                   >
                     {entry.text}
@@ -90,7 +93,7 @@ export function AgendaList({ seriesId, initialEntries }: AgendaListProps) {
                 </div>
 
                 {isDone ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium text-[#426B8F]">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium text-denim">
                     <span aria-hidden="true">✓</span>
                     <span>Done</span>
                   </span>
@@ -109,28 +112,26 @@ export function AgendaList({ seriesId, initialEntries }: AgendaListProps) {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="text-[#4A3028]">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-cocoa/80">
+                <span className="text-cocoa">
                   {entry.owner ? `Owner: ${entry.owner}` : "No owner"}
                 </span>
                 {entry.dueDate && (
-                  <span className="font-mono text-[#967060]">
-                    Due: {entry.dueDate}
-                  </span>
+                  <span className="font-mono">Due: {entry.dueDate}</span>
                 )}
-                <span className="text-[#967060]">
+                <span>
                   Age: {entry.ageDays} {entry.ageDays === 1 ? "day" : "days"}
                 </span>
                 <Link
                   href={`/series/${seriesId}/meetings/${entry.meetingId}`}
-                  className="text-[#426B8F] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9D8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3FAFF]"
+                  className="font-medium text-denim hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   From: {entry.meetingTitle}
                 </Link>
                 {entry.flags.map((flag) => (
                   <span
                     key={flag}
-                    className="rounded border border-[#967060] px-2 py-0.5 text-[#4A3028]"
+                    className="rounded border border-mocha px-2 py-0.5 text-cocoa"
                   >
                     {FLAG_LABELS[flag]}
                   </span>
