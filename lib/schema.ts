@@ -77,16 +77,29 @@ export const SeriesMemberSchema = z.object({
   role: MemberRoleSchema,
 });
 
+export const TeamLinkSchema = z.object({
+  teamId: IdSchema,
+  role: MemberRoleSchema,
+});
+
+export const TeamSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1),
+  members: z.array(SeriesMemberSchema),
+});
+
 export const SeriesSchema = z.object({
   id: IdSchema,
   name: z.string().min(1),
   meetings: z.array(MeetingSchema),
   members: z.array(SeriesMemberSchema).optional(),
+  teamLinks: z.array(TeamLinkSchema).optional(),
 });
 
 export const StoreSchema = z.object({
   schemaVersion: z.literal(1),
   series: z.array(SeriesSchema),
+  teams: z.array(TeamSchema).optional(),
 });
 
 export type TranscriptLine = z.infer<typeof TranscriptLineSchema>;
@@ -99,5 +112,7 @@ export type MeetingStatus = z.infer<typeof MeetingStatusSchema>;
 export type Meeting = z.infer<typeof MeetingSchema>;
 export type MemberRole = z.infer<typeof MemberRoleSchema>;
 export type SeriesMember = z.infer<typeof SeriesMemberSchema>;
+export type TeamLink = z.infer<typeof TeamLinkSchema>;
+export type Team = z.infer<typeof TeamSchema>;
 export type Series = z.infer<typeof SeriesSchema>;
 export type Store = z.infer<typeof StoreSchema>;

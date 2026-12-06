@@ -8,8 +8,10 @@ import {
 import {
   SeriesSchema,
   StoreSchema,
+  TeamSchema,
   type Series,
   type Store,
+  type Team,
 } from "./schema";
 
 export type StoreErrorCode =
@@ -219,6 +221,7 @@ export async function saveSeries(
     {
       schemaVersion: 1,
       series: nextSeries,
+      ...(storeResult.value.teams ? { teams: storeResult.value.teams } : {}),
     },
     baseDir
   );
@@ -285,4 +288,161 @@ export async function applyReconciliationToStore(
   }
 
   return saveSeries(applied.value, baseDir);
+}
+
+export async function listTeams(
+  baseDir: string = DEFAULT_DATA_DIR
+): Promise<StoreResult<Team[]>> {
+  const storeResult = await readStore(baseDir);
+  if (!storeResult.ok) {
+    return storeResult;
+  }
+
+  return { ok: true, value: storeResult.value.teams ?? [] };
+}
+
+export async function getTeam(
+  id: string,
+  baseDir: string = DEFAULT_DATA_DIR
+): Promise<StoreResult<Team>> {
+  if (!isValidId(id)) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_ID",
+        message: `Invalid team ID "${id}".`,
+      },
+    };
+  }
+
+  const storeResult = await readStore(baseDir);
+  if (!storeResult.ok) {
+    return storeResult;
+  }
+
+  const found = (storeResult.value.teams ?? []).find((t) => t.id === id);
+  if (!found) {
+    return {
+      ok: false,
+      error: {
+        code: "NOT_FOUND",
+        message: `Team "${id}" was not found.`,
+      },
+    };
+  }
+
+  return { ok: true, value: found };
+}
+
+export async function saveTeam(
+  team: Team,
+  baseDir: string = DEFAULT_DATA_DIR
+): Promise<StoreResult<Team>> {
+  if (!isValidId(team.id)) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_ID",
+        message: `Invalid team ID "${team.id}".`,
+      },
+    };
+  }
+
+  const parsedTeam = TeamSchema.safeParse(team);
+  if (!parsedTeam.success) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Team data failed schema validation.",
+      },
+    };
+  }
+
+  const storeResult = await readStore(baseDir);
+  if (!storeResult.ok) {
+    return storeResult;
+  }
+
+  const currentTeams = storeResult.value.teams ?? [];
+  const existingIndex = currentTeams.findIndex(
+    (t) => t.id === parsedTeam.data.id
+  );
+  const nextTeams = [...currentTeams];
+  if (existingIndex >= 0) {
+    nextTeams[existingIndex] = parsedTeam.data;
+  } else {
+    nextTeams.push(parsedTeam.data);
+  }
+
+  const writeResult = await writeStore(
+    {
+      schemaVersion: 1,
+      series: storeResult.value.series,
+      teams: nextTeams,
+    },
+    baseDir
+  );
+
+  if (!writeResult.ok) {
+    return writeResult;
+  }
+
+  return { ok: true, value: parsedTeam.data };
+}
+
+export async function deleteTeam(
+  id: string,
+  baseDir: string = DEFAULT_DATA_DIR
+): Promise<StoreResult<true>> {
+  if (!isValidId(id)) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_ID",
+        message: `Invalid team ID "${id}".`,
+      },
+    };
+  }
+
+  const storeResult = await readStore(baseDir);
+  if (!storeResult.ok) {
+    return storeResult;
+  }
+
+  const currentTeams = storeResult.value.teams ?? [];
+  const exists = currentTeams.some((t) => t.id === id);
+  if (!exists) {
+    return {
+      ok: false,
+      error: {
+        code: "NOT_FOUND",
+        message: `Team "${id}" was not found.`,
+      },
+    };
+  }
+
+  // Remove series links referencing this team before deleting the team.
+  const nextSeries = storeResult.value.series.map((s) => ({
+    ...s,
+    ...(s.teamLinks
+      ? { teamLinks: s.teamLinks.filter((l) => l.teamId !== id) }
+      : {}),
+  }));
+  const nextTeams = currentTeams.filter((t) => t.id !== id);
+
+  const writeResult = await writeStore(
+    {
+      schemaVersion: 1,
+      series: nextSeries,
+      teams: nextTeams,
+    },
+    baseDir
+  );
+
+  if (!writeResult.ok) {
+    return writeResult;
+  }
+
+  return { ok: true, value: true };
 }

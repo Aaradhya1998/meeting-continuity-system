@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { roleFor } from "@/lib/access";
+import { describeSeriesAccess } from "@/lib/access";
 import { getSessionEmail } from "@/lib/auth";
 import { createSeries } from "@/lib/ingest";
-import { listSeries, saveSeries } from "@/lib/store";
+import { listSeries, listTeams, saveSeries } from "@/lib/store";
 import { jsonError, parseBody, storeErrorResponse } from "../_helpers";
 
 const CreateSeriesBodySchema = z.object({
@@ -21,13 +21,25 @@ export async function GET() {
     return storeErrorResponse(result.error);
   }
 
+  const teamsResult = await listTeams();
+  if (!teamsResult.ok) {
+    return storeErrorResponse(teamsResult.error);
+  }
+  const teams = teamsResult.value;
+
   const summaries = result.value
-    .filter((series) => roleFor(series, email) !== null)
-    .map((series) => ({
-      id: series.id,
-      name: series.name,
-      meetingCount: series.meetings.length,
-    }));
+    .map((series) => {
+      const access = describeSeriesAccess(series, teams, email);
+      if (!access) return null;
+      return {
+        id: series.id,
+        name: series.name,
+        meetingCount: series.meetings.length,
+        role: access.role,
+        viaTeams: access.directRole === null ? access.viaTeamNames : [],
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
   return NextResponse.json({ series: summaries });
 }

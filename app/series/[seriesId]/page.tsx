@@ -7,7 +7,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CatchMeUp } from "@/components/CatchMeUp";
 import { MembersPanel } from "@/components/MembersPanel";
 import { ReconcileReview } from "@/components/ReconcileReview";
-import { can } from "@/lib/access";
+import { SeriesTeamsPanel } from "@/components/SeriesTeamsPanel";
+import { can, describeSeriesAccess } from "@/lib/access";
 import { requireAccess } from "@/lib/auth";
 import { buildCompleted } from "@/lib/carry";
 import { isValidId } from "@/lib/ids";
@@ -34,6 +35,12 @@ async function SeriesDetail({
 
   const series = access.series;
   const role = access.role;
+  const teams = access.teams ?? [];
+  const accessDetails = describeSeriesAccess(
+    series,
+    teams,
+    access.email
+  );
   const completed = buildCompleted(series);
   const reversalsResult = findReversals(series);
   const closuresResult = findSuggestedClosures(series);
@@ -50,6 +57,13 @@ async function SeriesDetail({
           ]}
         />
         <h1 className="text-2xl font-semibold text-cocoa">{series.name}</h1>
+        {accessDetails &&
+          accessDetails.directRole === null &&
+          accessDetails.viaTeamNames.length > 0 && (
+            <p className="text-sm text-cocoa/80">
+              Access via {accessDetails.viaTeamNames[0]} team ({role})
+            </p>
+          )}
 
         <nav
           aria-label="Series sections"
@@ -182,6 +196,13 @@ async function SeriesDetail({
           initialMembers={series.members ?? []}
         />
       )}
+
+      <SeriesTeamsPanel
+        seriesId={series.id}
+        initialLinks={series.teamLinks ?? []}
+        availableTeams={teams.map((t) => ({ id: t.id, name: t.name }))}
+        canLink={can(role, "link_team")}
+      />
     </div>
   );
 }

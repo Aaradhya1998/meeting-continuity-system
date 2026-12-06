@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { can, roleFor, type Action, type Role } from "../lib/access";
-import type { Series } from "../lib/schema";
+import {
+  can,
+  effectiveRole,
+  roleFor,
+  rolesRank,
+  type Action,
+  type Role,
+} from "../lib/access";
+import type { Series, Team } from "../lib/schema";
 
 const ALL_ACTIONS: Action[] = [
   "view",
@@ -11,6 +18,7 @@ const ALL_ACTIONS: Action[] = [
   "confirm_reconcile",
   "manage_members",
   "create_series",
+  "link_team",
 ];
 
 const EXPECTED: Record<Role, Action[]> = {
@@ -38,6 +46,14 @@ describe("can", () => {
   });
 });
 
+describe("rolesRank", () => {
+  it("orders roles from viewer to organizer", () => {
+    expect(rolesRank("viewer")).toBeLessThan(rolesRank("member"));
+    expect(rolesRank("member")).toBeLessThan(rolesRank("secretary"));
+    expect(rolesRank("secretary")).toBeLessThan(rolesRank("organizer"));
+  });
+});
+
 describe("roleFor", () => {
   const series: Series = {
     id: "s-1",
@@ -56,5 +72,56 @@ describe("roleFor", () => {
 
   it("returns null for an unknown email", () => {
     expect(roleFor(series, "charlie@example.com")).toBeNull();
+  });
+});
+
+describe("effectiveRole", () => {
+  const teams: Team[] = [
+    {
+      id: "team-tech",
+      name: "Tech",
+      members: [
+        { email: "dev@example.com", role: "member" },
+        { email: "lead@example.com", role: "organizer" },
+      ],
+    },
+    {
+      id: "team-mgmt",
+      name: "Management",
+      members: [{ email: "ceo@example.com", role: "organizer" }],
+    },
+  ];
+
+  const series: Series = {
+    id: "s-tech",
+    name: "Tech Weekly",
+    meetings: [],
+    members: [
+      { email: "direct@example.com", role: "viewer" },
+      { email: "lead@example.com", role: "member" },
+    ],
+    teamLinks: [{ teamId: "team-tech", role: "secretary" }],
+  };
+
+  it("returns direct role when only direct membership exists", () => {
+    expect(effectiveRole(series, teams, "direct@example.com")).toBe("viewer");
+  });
+
+  it("returns linked team role when only team membership exists", () => {
+    expect(effectiveRole(series, teams, "dev@example.com")).toBe("secretary");
+  });
+
+  it("returns the higher role when both direct and team memberships exist", () => {
+    // lead has direct=member, linked team=secretary -> secretary wins
+    expect(effectiveRole(series, teams, "lead@example.com")).toBe("secretary");
+  });
+
+  it("returns null when user is in an unlinked team or not in any linked team", () => {
+    expect(effectiveRole(series, teams, "ceo@example.com")).toBeNull();
+    expect(effectiveRole(series, teams, "outsider@example.com")).toBeNull();
+  });
+
+  it("handles mixed-case emails", () => {
+    expect(effectiveRole(series, teams, "DEV@Example.COM")).toBe("secretary");
   });
 });

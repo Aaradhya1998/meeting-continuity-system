@@ -1,5 +1,5 @@
 import type { ConfirmReconcileInput } from "./reconcile";
-import type { Series, Store } from "./schema";
+import type { Series, Store, Team } from "./schema";
 import * as jsonStore from "./store-json";
 import * as supabaseStore from "./store-supabase";
 
@@ -64,4 +64,39 @@ export async function applyReconciliationToStore(
   return useSupabase()
     ? supabaseStore.applyReconciliationToStore(seriesId, input, baseDir)
     : jsonStore.applyReconciliationToStore(seriesId, input, baseDir);
+}
+
+export async function listTeams(
+  baseDir?: string
+): Promise<jsonStore.StoreResult<Team[]>> {
+  return useSupabase()
+    ? supabaseStore.listTeams(baseDir)
+    : jsonStore.listTeams(baseDir);
+}
+
+export async function getTeam(
+  id: string,
+  baseDir?: string
+): Promise<jsonStore.StoreResult<Team>> {
+  return useSupabase()
+    ? supabaseStore.getTeam(id, baseDir)
+    : jsonStore.getTeam(id, baseDir);
+}
+
+export async function saveTeam(
+  team: Team,
+  baseDir?: string
+): Promise<jsonStore.StoreResult<Team>> {
+  return useSupabase()
+    ? supabaseStore.saveTeam(team, baseDir)
+    : jsonStore.saveTeam(team, baseDir);
+}
+
+export async function deleteTeam(
+  id: string,
+  baseDir?: string
+): Promise<jsonStore.StoreResult<true>> {
+  return useSupabase()
+    ? supabaseStore.deleteTeam(id, baseDir)
+    : jsonStore.deleteTeam(id, baseDir);
 }

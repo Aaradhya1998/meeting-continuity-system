@@ -7,10 +7,12 @@ import {
 import {
   SeriesSchema,
   StoreSchema,
+  TeamSchema,
   type Item,
   type Meeting,
   type Series,
   type Store,
+  type Team,
 } from "./schema";
 import type { StoreResult } from "./store-json";
 
@@ -51,6 +53,23 @@ interface MemberRow {
   role: string;
 }
 
+interface TeamLinkRow {
+  series_id: string;
+  team_id: string;
+  role: string;
+}
+
+interface TeamRow {
+  id: string;
+  name: string;
+}
+
+interface TeamMemberRow {
+  team_id: string;
+  email: string;
+  role: string;
+}
+
 function createSupabaseClient():
   | { ok: true; client: SupabaseClient }
   | { ok: false; result: StoreResult<never> } {
@@ -85,7 +104,8 @@ function assembleSeries(
   seriesRow: SeriesRow,
   meetingRows: MeetingRow[],
   itemRows: ItemRow[],
-  memberRows: MemberRow[]
+  memberRows: MemberRow[],
+  teamLinkRows: TeamLinkRow[]
 ): unknown {
   const itemsByMeeting = new Map<string, unknown[]>();
   for (const row of itemRows) {
@@ -128,11 +148,17 @@ function assembleSeries(
     role: m.role,
   }));
 
+  const teamLinks = teamLinkRows.map((l) => ({
+    teamId: l.team_id,
+    role: l.role,
+  }));
+
   return {
     id: seriesRow.id,
     name: seriesRow.name,
     meetings,
     ...(members.length > 0 ? { members } : {}),
+    ...(teamLinks.length > 0 ? { teamLinks } : {}),
   };
 }
 
@@ -144,9 +170,15 @@ export async function readStore(
     return seriesResult;
   }
 
+  const teamsResult = await listTeams();
+  if (!teamsResult.ok) {
+    return teamsResult;
+  }
+
   const parsed = StoreSchema.safeParse({
     schemaVersion: 1,
     series: seriesResult.value,
+    ...(teamsResult.value.length > 0 ? { teams: teamsResult.value } : {}),
   });
   if (!parsed.success) {
     return {
@@ -305,11 +337,24 @@ export async function getSeries(
     };
   }
 
+  const { data: teamLinkRows, error: linksError } = await client
+    .from("series_team_links")
+    .select("series_id, team_id, role")
+    .eq("series_id", id);
+
+  if (linksError) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load team links." },
+    };
+  }
+
   const assembled = assembleSeries(
     seriesRow as SeriesRow,
     (meetingRows ?? []) as MeetingRow[],
     itemRows,
-    (memberRows ?? []) as MemberRow[]
+    (memberRows ?? []) as MemberRow[],
+    (teamLinkRows ?? []) as TeamLinkRow[]
   );
   const parsed = SeriesSchema.safeParse(assembled);
   if (!parsed.success) {
@@ -497,6 +542,45 @@ async function syncMembers(
   return { ok: true, value: true };
 }
 
+async function syncTeamLinks(
+  client: SupabaseClient,
+  seriesId: string,
+  teamLinks: Series["teamLinks"]
+): Promise<StoreResult<true>> {
+  const { error: delError } = await client
+    .from("series_team_links")
+    .delete()
+    .eq("series_id", seriesId);
+
+  if (delError) {
+    return {
+      ok: false,
+      error: { code: "WRITE_ERROR", message: "Failed to update team links." },
+    };
+  }
+
+  if (teamLinks && teamLinks.length > 0) {
+    const rows = teamLinks.map((l) => ({
+      series_id: seriesId,
+      team_id: l.teamId,
+      role: l.role,
+    }));
+
+    const { error: insertError } = await client
+      .from("series_team_links")
+      .insert(rows);
+
+    if (insertError) {
+      return {
+        ok: false,
+        error: { code: "WRITE_ERROR", message: "Failed to save team links." },
+      };
+    }
+  }
+
+  return { ok: true, value: true };
+}
+
 export async function saveSeries(
   series: Series,
   _baseDir?: string
@@ -567,6 +651,15 @@ export async function saveSeries(
   );
   if (!membersResult.ok) {
     return membersResult;
+  }
+
+  const linksResult = await syncTeamLinks(
+    client,
+    parsedSeries.data.id,
+    parsedSeries.data.teamLinks
+  );
+  if (!linksResult.ok) {
+    return linksResult;
   }
 
   return { ok: true, value: parsedSeries.data };
@@ -643,6 +736,18 @@ export async function listSeries(
     };
   }
 
+  const { data: teamLinkRows, error: linksError } = await client
+    .from("series_team_links")
+    .select("series_id, team_id, role")
+    .in("series_id", seriesIds);
+
+  if (linksError) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load team links." },
+    };
+  }
+
   const meetingsBySeries = new Map<string, MeetingRow[]>();
   for (const m of (meetingRows ?? []) as MeetingRow[]) {
     const list = meetingsBySeries.get(m.series_id) ?? [];
@@ -657,13 +762,21 @@ export async function listSeries(
     membersBySeries.set(mem.series_id, list);
   }
 
+  const linksBySeries = new Map<string, TeamLinkRow[]>();
+  for (const link of (teamLinkRows ?? []) as TeamLinkRow[]) {
+    const list = linksBySeries.get(link.series_id) ?? [];
+    list.push(link);
+    linksBySeries.set(link.series_id, list);
+  }
+
   const assembledList: Series[] = [];
   for (const s of seriesRows as SeriesRow[]) {
     const assembled = assembleSeries(
       s,
       meetingsBySeries.get(s.id) ?? [],
       itemRows,
-      membersBySeries.get(s.id) ?? []
+      membersBySeries.get(s.id) ?? [],
+      linksBySeries.get(s.id) ?? []
     );
     const parsed = SeriesSchema.safeParse(assembled);
     if (!parsed.success) {
@@ -725,4 +838,284 @@ export async function applyReconciliationToStore(
   }
 
   return saveSeries(applied.value);
+}
+
+export async function listTeams(
+  _baseDir?: string
+): Promise<StoreResult<Team[]>> {
+  const clientResult = createSupabaseClient();
+  if (!clientResult.ok) {
+    return clientResult.result;
+  }
+  const client = clientResult.client;
+
+  const { data: teamRows, error: teamsError } = await client
+    .from("teams")
+    .select("id, name")
+    .order("created_at", { ascending: true });
+
+  if (teamsError) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to list teams." },
+    };
+  }
+
+  if (!teamRows || teamRows.length === 0) {
+    return { ok: true, value: [] };
+  }
+
+  const teamIds = teamRows.map((t) => String(t.id));
+  const { data: memberRows, error: membersError } = await client
+    .from("team_members")
+    .select("team_id, email, role")
+    .in("team_id", teamIds);
+
+  if (membersError) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load team members." },
+    };
+  }
+
+  const membersByTeam = new Map<string, TeamMemberRow[]>();
+  for (const m of (memberRows ?? []) as TeamMemberRow[]) {
+    const list = membersByTeam.get(m.team_id) ?? [];
+    list.push(m);
+    membersByTeam.set(m.team_id, list);
+  }
+
+  const teams: Team[] = [];
+  for (const t of teamRows as TeamRow[]) {
+    const parsed = TeamSchema.safeParse({
+      id: t.id,
+      name: t.name,
+      members: (membersByTeam.get(t.id) ?? []).map((m) => ({
+        email: m.email,
+        role: m.role,
+      })),
+    });
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Team data failed schema validation.",
+        },
+      };
+    }
+    teams.push(parsed.data);
+  }
+
+  return { ok: true, value: teams };
+}
+
+export async function getTeam(
+  id: string,
+  _baseDir?: string
+): Promise<StoreResult<Team>> {
+  if (!isValidId(id)) {
+    return {
+      ok: false,
+      error: { code: "INVALID_ID", message: `Invalid team ID "${id}".` },
+    };
+  }
+
+  const clientResult = createSupabaseClient();
+  if (!clientResult.ok) {
+    return clientResult.result;
+  }
+  const client = clientResult.client;
+
+  const { data: teamRow, error: teamError } = await client
+    .from("teams")
+    .select("id, name")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (teamError) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load team." },
+    };
+  }
+
+  if (!teamRow) {
+    return {
+      ok: false,
+      error: { code: "NOT_FOUND", message: `Team "${id}" was not found.` },
+    };
+  }
+
+  const { data: memberRows, error: membersError } = await client
+    .from("team_members")
+    .select("team_id, email, role")
+    .eq("team_id", id);
+
+  if (membersError) {
+    return {
+      ok: false,
+      error: { code: "READ_ERROR", message: "Failed to load team members." },
+    };
+  }
+
+  const parsed = TeamSchema.safeParse({
+    id: (teamRow as TeamRow).id,
+    name: (teamRow as TeamRow).name,
+    members: ((memberRows ?? []) as TeamMemberRow[]).map((m) => ({
+      email: m.email,
+      role: m.role,
+    })),
+  });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Team data failed schema validation.",
+      },
+    };
+  }
+
+  return { ok: true, value: parsed.data };
+}
+
+export async function saveTeam(
+  team: Team,
+  _baseDir?: string
+): Promise<StoreResult<Team>> {
+  if (!isValidId(team.id)) {
+    return {
+      ok: false,
+      error: { code: "INVALID_ID", message: `Invalid team ID "${team.id}".` },
+    };
+  }
+
+  const parsed = TeamSchema.safeParse(team);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Team data failed schema validation.",
+      },
+    };
+  }
+
+  const clientResult = createSupabaseClient();
+  if (!clientResult.ok) {
+    return clientResult.result;
+  }
+  const client = clientResult.client;
+  const now = new Date().toISOString();
+
+  const { error: upsertError } = await client.from("teams").upsert(
+    {
+      id: parsed.data.id,
+      name: parsed.data.name,
+      updated_at: now,
+    },
+    { onConflict: "id" }
+  );
+  if (upsertError) {
+    return {
+      ok: false,
+      error: { code: "WRITE_ERROR", message: "Failed to save team." },
+    };
+  }
+
+  const { error: delMembersError } = await client
+    .from("team_members")
+    .delete()
+    .eq("team_id", parsed.data.id);
+  if (delMembersError) {
+    return {
+      ok: false,
+      error: { code: "WRITE_ERROR", message: "Failed to update team members." },
+    };
+  }
+
+  if (parsed.data.members.length > 0) {
+    const memberRows = parsed.data.members.map((m) => ({
+      team_id: parsed.data.id,
+      email: m.email.toLowerCase(),
+      role: m.role,
+    }));
+    const { error: insertError } = await client
+      .from("team_members")
+      .insert(memberRows);
+    if (insertError) {
+      return {
+        ok: false,
+        error: { code: "WRITE_ERROR", message: "Failed to save team members." },
+      };
+    }
+  }
+
+  return { ok: true, value: parsed.data };
+}
+
+export async function deleteTeam(
+  id: string,
+  _baseDir?: string
+): Promise<StoreResult<true>> {
+  if (!isValidId(id)) {
+    return {
+      ok: false,
+      error: { code: "INVALID_ID", message: `Invalid team ID "${id}".` },
+    };
+  }
+
+  const clientResult = createSupabaseClient();
+  if (!clientResult.ok) {
+    return clientResult.result;
+  }
+  const client = clientResult.client;
+
+  const { data: existing, error: fetchError } = await client
+    .from("teams")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (fetchError) {
+    return {
+      ok: false,
+      error: { code: "WRITE_ERROR", message: "Failed to look up team." },
+    };
+  }
+
+  if (!existing) {
+    return {
+      ok: false,
+      error: { code: "NOT_FOUND", message: `Team "${id}" was not found.` },
+    };
+  }
+
+  // Delete series_team_links before deleting the team.
+  const { error: linksDelError } = await client
+    .from("series_team_links")
+    .delete()
+    .eq("team_id", id);
+
+  if (linksDelError) {
+    return {
+      ok: false,
+      error: { code: "WRITE_ERROR", message: "Failed to remove team links." },
+    };
+  }
+
+  const { error: teamDelError } = await client
+    .from("teams")
+    .delete()
+    .eq("id", id);
+
+  if (teamDelError) {
+    return {
+      ok: false,
+      error: { code: "WRITE_ERROR", message: "Failed to delete team." },
+    };
+  }
+
+  return { ok: true, value: true };
 }
