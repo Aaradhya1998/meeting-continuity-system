@@ -46,7 +46,10 @@ export async function POST(
     force = parsed.data.force ?? false;
   }
 
-  const result = await extractMeeting(seriesId, meetingId, { force });
+  const result = await extractMeeting(seriesId, meetingId, {
+    force,
+    initialSeries: access.series,
+  });
   if (!result.ok) {
     console.error(`[extract] route_failure reason=${result.error.code}`);
     switch (result.error.code) {

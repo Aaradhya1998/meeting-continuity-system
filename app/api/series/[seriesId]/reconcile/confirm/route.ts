@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAccess } from "@/lib/auth";
+import { applyReconciliation } from "@/lib/reconcile";
 import { IdSchema } from "@/lib/schema";
-import { applyReconciliationToStore } from "@/lib/store";
+import { saveSeries } from "@/lib/store";
 import {
   jsonError,
   parseBody,
@@ -40,7 +41,13 @@ export async function POST(
     return jsonError(400, "byItemId is required for reversal confirmation.");
   }
 
-  const result = await applyReconciliationToStore(seriesId, body.value);
+  const applied = applyReconciliation(access.series, body.value);
+  if (!applied.ok) {
+    const status = applied.error.code === "ITEM_NOT_FOUND" ? 404 : 400;
+    return jsonError(status, applied.error.message);
+  }
+
+  const result = await saveSeries(applied.value);
   if (!result.ok) {
     return storeErrorResponse(result.error);
   }

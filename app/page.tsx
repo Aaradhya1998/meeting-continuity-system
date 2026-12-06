@@ -2,22 +2,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { getRequestSessionEmail, getRequestTeams } from "@/app/_request-cache";
 import { CreateSeriesForm } from "@/components/CreateSeriesForm";
 import { CreateTeamForm } from "@/components/CreateTeamForm";
 import { describeSeriesAccess, teamRoleFor } from "@/lib/access";
-import { getSessionEmail } from "@/lib/auth";
-import { listSeries, listTeams } from "@/lib/store";
+import { listSeries } from "@/lib/store";
 
 async function HomeContent() {
   await connection();
-  const email = await getSessionEmail();
+  const email = await getRequestSessionEmail();
   if (!email) {
     redirect("/login");
   }
 
   const [seriesResult, teamsResult] = await Promise.all([
     listSeries(),
-    listTeams(),
+    getRequestTeams(),
   ]);
 
   if (!seriesResult.ok || !teamsResult.ok) {

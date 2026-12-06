@@ -167,10 +167,11 @@ export function normalizeForReconcile(text: string): NormalizedReconcileTokens {
   return { subjectTokens, valueTokens };
 }
 
-function subjectOverlapRatio(tokensA: string[], tokensB: string[]): number {
-  const sigA = Array.from(new Set(tokensA.filter((w) => w.length >= 4)));
-  const sigB = Array.from(new Set(tokensB.filter((w) => w.length >= 4)));
+function significantSubjectWords(tokens: string[]): string[] {
+  return Array.from(new Set(tokens.filter((w) => w.length >= 4)));
+}
 
+function subjectOverlapRatio(sigA: string[], sigB: string[]): number {
   if (sigA.length === 0 || sigB.length === 0) {
     return 0;
   }
@@ -250,6 +251,27 @@ export function findReversals(
     a.date.localeCompare(b.date)
   );
 
+  const decisionCache = new Map<
+    string,
+    {
+      sigWords: string[];
+      valueTokens: string[];
+      signal: boolean;
+    }
+  >();
+  function getDecisionFeatures(item: Item) {
+    const cached = decisionCache.get(item.id);
+    if (cached) return cached;
+    const norm = normalizeForReconcile(item.text);
+    const entry = {
+      sigWords: significantSubjectWords(norm.subjectTokens),
+      valueTokens: norm.valueTokens,
+      signal: hasOpposingSignal(item.text),
+    };
+    decisionCache.set(item.id, entry);
+    return entry;
+  }
+
   const candidates: ReversalCandidate[] = [];
 
   for (let laterIdx = 1; laterIdx < sortedMeetings.length; laterIdx += 1) {
@@ -259,8 +281,7 @@ export function findReversals(
     );
 
     for (const laterDecision of laterDecisions) {
-      const laterSignal = hasOpposingSignal(laterDecision.text);
-      const laterNorm = normalizeForReconcile(laterDecision.text);
+      const laterFeatures = getDecisionFeatures(laterDecision);
 
       for (let earlierIdx = 0; earlierIdx < laterIdx; earlierIdx += 1) {
         const earlierMeeting = sortedMeetings[earlierIdx];
@@ -273,23 +294,23 @@ export function findReversals(
         );
 
         for (const earlierDecision of earlierDecisions) {
-          const earlierSignal = hasOpposingSignal(earlierDecision.text);
-          const earlierNorm = normalizeForReconcile(earlierDecision.text);
+          const earlierFeatures = getDecisionFeatures(earlierDecision);
 
           const overlap = subjectOverlapRatio(
-            earlierNorm.subjectTokens,
-            laterNorm.subjectTokens
+            earlierFeatures.sigWords,
+            laterFeatures.sigWords
           );
           if (overlap < 0.6) {
             continue;
           }
 
           const hasValueDiff = valuesDiffer(
-            earlierNorm.valueTokens,
-            laterNorm.valueTokens
+            earlierFeatures.valueTokens,
+            laterFeatures.valueTokens
           );
           // Opposing words only count when the two decisions state different values.
-          const hasOpposingDiff = hasValueDiff && earlierSignal !== laterSignal;
+          const hasOpposingDiff =
+            hasValueDiff && earlierFeatures.signal !== laterFeatures.signal;
 
           if (!hasValueDiff && !hasOpposingDiff) {
             continue;
@@ -324,6 +345,22 @@ export function findSuggestedClosures(
     a.date.localeCompare(b.date)
   );
 
+  const closureCache = new Map<
+    string,
+    { sigWords: string[]; hasCompletion: boolean }
+  >();
+  function getLaterFeatures(item: Item) {
+    const cached = closureCache.get(item.id);
+    if (cached) return cached;
+    const hasCompletion = hasCompletionPhrase(item.text);
+    const sigWords = hasCompletion
+      ? significantSubjectWords(normalizeForReconcile(item.text).subjectTokens)
+      : [];
+    const entry = { sigWords, hasCompletion };
+    closureCache.set(item.id, entry);
+    return entry;
+  }
+
   const candidates: ClosureCandidate[] = [];
 
   for (let earlierIdx = 0; earlierIdx < sortedMeetings.length; earlierIdx += 1) {
@@ -333,7 +370,9 @@ export function findSuggestedClosures(
     );
 
     for (const openAction of openActions) {
-      const openNorm = normalizeForReconcile(openAction.text);
+      const openSigWords = significantSubjectWords(
+        normalizeForReconcile(openAction.text).subjectTokens
+      );
 
       for (
         let laterIdx = earlierIdx + 1;
@@ -346,18 +385,15 @@ export function findSuggestedClosures(
         );
 
         for (const laterItem of laterCandidates) {
-          if (!hasCompletionPhrase(laterItem.text)) {
+          const laterFeatures = getLaterFeatures(laterItem);
+          if (!laterFeatures.hasCompletion) {
             continue;
           }
           if (!ownerMatchesForClosure(openAction.owner, laterItem, laterMeeting)) {
             continue;
           }
 
-          const laterNorm = normalizeForReconcile(laterItem.text);
-          const sim = subjectOverlapRatio(
-            openNorm.subjectTokens,
-            laterNorm.subjectTokens
-          );
+          const sim = subjectOverlapRatio(openSigWords, laterFeatures.sigWords);
           if (sim >= 0.6) {
             candidates.push({
               itemId: openAction.id,
