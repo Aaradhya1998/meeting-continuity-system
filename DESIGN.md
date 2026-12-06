@@ -6,87 +6,95 @@
 - **Show the source.** Every claim is one click from its transcript line.
 - **Honest by default.** Missing information is marked, never filled in.
 
-## Palette
+## Palette & Tokens
 
-| Token | Hex | Use |
-|---|---|---|
-| `cloud-white` | `#F3FAFF` | Page background |
-| `clear-sky` | `#A9D8FF` | Source-line highlight, selected row, focus ring |
-| `denim-blue` | `#426B8F` | Primary buttons, links, decision tag |
-| `soft-mocha` | `#967060` | Borders, dividers, icons, secondary labels |
-| `cocoa-brown` | `#4A3028` | Body text, headings, dark surfaces |
-| `overdue` | `#B91C1C` | Overdue label and count only |
+Defined as CSS variables and Tailwind v4 `@theme inline` tokens in `app/globals.css`:
+
+| Tailwind Token | CSS Variable | Hex | Use |
+|---|---|---|---|
+| `cloud` | `--cloud-white` | `#F3FAFF` | Page background |
+| `surface` | `--surface-white` | `#FFFFFF` | Cards, panels, sticky headers |
+| `sky` | `--clear-sky` | `#A9D8FF` | Source-line highlight, focus ring |
+| `denim` | `--denim-blue` | `#426B8F` | Primary buttons, links, decision tag, Done check |
+| `denim-hover` | `--denim-blue-hover` | `#365876` | Primary button hover state |
+| `mocha` | `--soft-mocha` | `#967060` | Borders, dividers, icons, large uppercase labels |
+| `cocoa` | `--cocoa-brown` | `#4A3028` | Body text, headings |
+| `overdue` | `--overdue` | `#B91C1C` | `"Overdue"` label and alert text only |
 
 Accessibility:
 - Cloud White on Denim Blue: about 5.3:1 (passes AA normal text).
-- Soft Mocha on Cloud White: about 4.1:1. Use only for borders, icons, and large labels, not body text.
+- Soft Mocha on Cloud White: about 4.1:1. Used for borders, dividers, icons, and uppercase labels, while readable body text uses Cocoa Brown or Denim Blue.
 
 ## Typography
 
-- Font: system UI stack (`ui-sans-serif, system-ui`). Keep it simple.
-- Body: 15px, line height 1.6, Cocoa Brown.
-- Headings: semibold, Cocoa Brown. No more than three sizes on one page.
-- Transcript text: monospace, 13px, so line numbers align.
+- Font: system UI stack (`ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`).
+- Body: `15px`, line height `1.6`, Cocoa Brown (`text-cocoa`).
+- Headings: semibold, Cocoa Brown. One `h1` per page.
+- Transcript text: monospace, `13px`, so line numbers align.
 
 ## Layout
 
-- Max content width: 960px, centered.
-- Series page: list of meetings on the left, selected meeting on the right on wide screens; stacked on mobile.
-- Minutes view: sections in order (Decisions, Actions, Dissent, Deferred). Each item shows its text, owner, due date, flags, and a source link.
-- Agenda and brief: separate pages, reachable from the series page.
+- **Global header (`app/layout.tsx`):** App name **Meeting Continuity Engine** linked to `/`, plus **Sign out** when signed in.
+- **Max content width:** `960px`, centered, consistent padding (`px-4 py-8 sm:px-6`).
+- **Breadcrumbs (`components/Breadcrumbs.tsx`):** Under the header (`Series / <Series Name> / <Meeting or Page>`).
+- **Series page (`app/series/[seriesId]/page.tsx`):** Section navigation tabs (**Meetings**, **Carried agenda**, **Brief**), **Catch me up** panel, **Add meeting** form, **Review changes** suggestions, meetings list, **Completed** history, **Members** (organizers only), and **Teams**.
+- **Meeting page (`app/series/[seriesId]/meetings/[meetingId]/page.tsx`):** Two columns on wide screens (`lg:grid-cols-2`), stacked on narrow screens (`375px` safe with no horizontal page scroll). Left column: sticky header with **Save transcript** + self-contained scrollable transcript lines (`max-h-[540px]`). Right column: **Extract minutes** + grouped minutes (**Decisions**, **Actions**, **Dissent**, **Deferred**).
+- **Agenda & Brief pages:** Dedicated pages at `/series/[seriesId]/agenda` and `/series/[seriesId]/brief`.
 
 ## Components
 
-**Item row (minutes, agenda)**
-- Type tag (Decision in Denim Blue text, Action in Cocoa Brown text).
-- Text, owner, due date.
-- Flags as small outlined labels (Soft Mocha border).
-- "Source L12–14" as a ghost button. Click highlights the lines in the transcript.
+- **`Button` (`components/Button.tsx`):** Shared button supporting `primary`, `secondary`, and `ghost` variants with hover, press, focus, loading, and disabled states.
+- **`Breadcrumbs` (`components/Breadcrumbs.tsx`):** Trail links from `Series` down to the active page.
+- **`CreateSeriesForm` & `CreateTeamForm`:** Home-page creation cards for new series and teams.
+- **`AddMeetingForm`:** Title + `YYYY-MM-DD` date form on the series page.
+- **`TranscriptEditor` & `MinutesPanel` (inside `MeetingWorkspace`):** Transcript pasting, numbered line view (`#L{n}`), Clear Sky highlighting, extraction trigger, grouped minute cards, **Superseded** links, and **Source L...** buttons.
+- **`AgendaList` (`components/AgendaList.tsx`):** Carried open actions and deferred items with age, owner (`"No owner"` when missing), flags, **Suggested done** + **Confirm**, and **Mark done** in-place status update.
+- **`ReconcileReview` (`components/ReconcileReview.tsx`):** **Review changes** cards comparing earlier and later items with **Confirm** and **Dismiss** buttons.
+- **`CatchMeUp` (`components/CatchMeUp.tsx`):** **Catch me up** (deterministic) and **Write with AI** (Gemini) plain-prose briefing with source attribution and fallback notice.
+- **`MembersPanel`, `TeamMembersPanel`, `SeriesTeamsPanel`:** Role-gated series/team member invite forms and team linking controls.
 
-**Transcript view**
-- Numbered lines in monospace.
-- Highlighted lines use Clear Sky background.
-- Linked lines are scrolled into view on first click.
+## Flags and status labels
 
-**Flags**
-- "Needs owner", "No due date", "Unclear", "Unverified".
-- Outlined, Soft Mocha border, Cocoa Brown text.
-- Only "Overdue" uses the red overdue color.
-
-**Status**
-- Done: Denim Blue check icon with muted text. No green.
-- Open: no icon.
+- **Flags (outlined, Soft Mocha border, Cocoa Brown text):** `Needs owner`, `No due date`, `Unclear`, `Unverified`, `Carried`, `Ambiguous match`.
+- **Reconciliation & status labels:** `Superseded` (links to superseding meeting), `Suggested done`, `Possible reversal`, `✓ Done` (Denim Blue check with muted struck-through text, no green), `Overdue` (`#B91C1C` text only on `/brief`).
 
 ## Buttons
 
-Three variants:
-- **Primary** (Denim Blue background, Cloud White text): "Extract minutes", "Save", "Create series".
-- **Secondary** (Cloud White background, Cocoa Brown text, Soft Mocha border): "Edit", "Carry forward", "Generate brief".
-- **Ghost** (Denim Blue text, no background): "View source", "Dismiss", "Mark done".
+Implemented in `components/Button.tsx`:
+- **Primary** (`bg-denim text-cloud`): **Create series**, **Create team**, **Add meeting**, **Save transcript**, **Extract minutes**, **Catch me up**, **Confirm**, **Add member**, **Link team**, **Sign in**, **Save password**.
+- **Secondary** (`bg-surface text-cocoa border-mocha`): **Write with AI**, **Update** (`asOf` form), **Try again**, **Confirm** (on agenda suggested closure), **Send reset link**.
+- **Ghost** (`text-denim`): **Source L{from}–{to}**, **Mark done**, **Dismiss**, **Remove**, **Unlink**, **Sign out**.
 
 Reactive states (all variants):
-- **Hover:** one shade darker, lift 1px. 150ms ease.
-- **Press:** scale 0.97 while held.
-- **Focus (keyboard):** 2px Clear Sky ring with 2px offset. Never remove.
-- **Loading:** label changes ("Extracting…"), spinner shown, disabled. Cannot be clicked twice.
-- **Disabled:** 40% opacity, no hover, no press.
-- **Done (for "Mark done"):** label changes to "Done" with check, updates in place without reload.
+- **Hover:** darker shade, 1px upward lift (`hover:-translate-y-px`), `150ms` ease.
+- **Press:** `scale(0.97)` while held.
+- **Focus (keyboard):** 2px Clear Sky ring with 2px offset (`ring-2 ring-sky ring-offset-2`).
+- **Loading:** label changes (`Saving…`, `Extracting…`, `Writing…`, `Confirming…`, `Creating…`, `Adding…`, `Linking…`, `Unlinking…`, `Removing…`), spinner shown, disabled to prevent double-clicks.
+- **Disabled:** `40%` opacity, no hover or press.
+- **Done:** **Mark done** updates in place to `✓ Done` without reload.
 
 ## Motion
 
-- Transitions 150ms for hover and press. Nothing longer than 300ms.
-- Respect `prefers-reduced-motion`: disable lift and scale.
+- Transitions `150ms` for hover and press. Nothing longer than `300ms`.
+- Respects `prefers-reduced-motion` (`motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100`).
 - No decorative animation.
 
 ## Empty and error states
 
-- Empty series: one sentence and one primary button ("Add first meeting").
-- Empty agenda: "Nothing carried forward yet."
-- Extraction failed: plain message, "Try again" button, transcript kept.
+- Empty series list: `"No series yet. Create your first one."`
+- Empty teams list: `"No teams yet."`
+- Empty meetings list: `"No meetings yet. Add your first meeting above."`
+- Empty completed list: `"Nothing completed yet."`
+- Empty linked teams: `"No teams linked to this series."`
+- Empty members: `"No members listed yet."` / `"No members in this team yet."`
+- Empty transcript: `"No transcript saved yet. Paste one above and click Save transcript."`
+- Empty agenda: `"Nothing carried forward yet."`
+- Empty brief sections: `"No recent decisions."`, `"No open actions."`, `"Nothing overdue."`, `"Nothing to resolve."`
+- Extraction failed: plain message, **Try again** button, transcript preserved.
 - Never show raw error objects or stack traces.
 
 ## Accessibility
 
-- All interactive elements reachable by keyboard.
-- Source links are buttons or links with descriptive text ("Source lines 12 to 14").
-- Color is never the only signal: flags always include text.
+- All interactive elements reachable by keyboard with visible Clear Sky focus rings.
+- Source links are buttons with descriptive `aria-label` (`"Source lines 12 to 14"` / `"Source line 12"`).
+- Color is never the only signal: flags and statuses always include text.
