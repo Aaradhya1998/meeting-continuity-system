@@ -126,4 +126,225 @@ describe("store-supabase", () => {
     expect(supaResult.ok).toBe(true);
     expect(supabaseGetSeries).toHaveBeenCalledWith("s-1", undefined);
   });
+
+  it("assembles series, meetings, items, members, and teamLinks in getSeries", async () => {
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+
+    const tableData: Record<string, unknown> = {
+      series: { id: "s-1", name: "Product Weekly" },
+      meetings: [
+        {
+          id: "m-1",
+          series_id: "s-1",
+          title: "Kickoff",
+          date: "2026-11-05",
+          status: "extracted",
+          transcript_lines: [{ line: 1, text: "Alice: Ship it." }],
+        },
+      ],
+      items: [
+        {
+          id: "item-1",
+          meeting_id: "m-1",
+          type: "action",
+          text: "Ship onboarding guide",
+          owner: "Alice",
+          due_date: null,
+          source_lines: [1],
+          link_status: "verified",
+          flags: ["no_due_date"],
+          status: "open",
+          first_seen_meeting_id: "m-1",
+          superseded_by: null,
+          superseded_meeting_id: null,
+          suggested_done_by: null,
+        },
+      ],
+      series_members: [
+        { series_id: "s-1", email: "alice@example.com", role: "organizer" },
+      ],
+      series_team_links: [
+        { series_id: "s-1", team_id: "t-1", role: "member" },
+      ],
+    };
+
+    const mockClient = {
+      from: (table: string) => {
+        const result = { data: tableData[table] ?? [], error: null };
+        const builder = {
+          select: () => builder,
+          eq: () => builder,
+          in: () => builder,
+          order: () => Promise.resolve(result),
+          maybeSingle: () => Promise.resolve(result),
+          then: (resolve: (val: typeof result) => unknown) =>
+            Promise.resolve(result).then(resolve),
+        };
+        return builder;
+      },
+    };
+    mockedCreateClient.mockReturnValue(
+      mockClient as unknown as ReturnType<typeof createClient>
+    );
+
+    const res = await supabaseStore.getSeries("s-1");
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.value.name).toBe("Product Weekly");
+    expect(res.value.meetings).toHaveLength(1);
+    expect(res.value.meetings[0].items[0].text).toBe("Ship onboarding guide");
+    expect(res.value.members).toEqual([
+      { email: "alice@example.com", role: "organizer" },
+    ]);
+    expect(res.value.teamLinks).toEqual([{ teamId: "t-1", role: "member" }]);
+  });
+
+  it("saveSeries skips unchanged rows, batches changed/new items, and deletes removed items", async () => {
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+
+    const upserts: Record<string, unknown[]> = {};
+    const deletes: Record<string, unknown[]> = {};
+
+    const existingRows: Record<string, unknown> = {
+      series: { id: "s-1", name: "Product Weekly" },
+      meetings: [
+        {
+          id: "m-1",
+          series_id: "s-1",
+          title: "Kickoff",
+          date: "2026-11-05",
+          status: "extracted",
+          transcript_lines: [{ line: 1, text: "Alice: Ship it." }],
+        },
+      ],
+      items: [
+        {
+          id: "item-unchanged",
+          meeting_id: "m-1",
+          type: "decision",
+          text: "Ship on Monday",
+          owner: null,
+          due_date: null,
+          source_lines: [1],
+          link_status: "verified",
+          flags: [],
+          status: "open",
+          first_seen_meeting_id: "m-1",
+          superseded_by: null,
+          superseded_meeting_id: null,
+          suggested_done_by: null,
+        },
+        {
+          id: "item-removed",
+          meeting_id: "m-1",
+          type: "action",
+          text: "Old action",
+          owner: null,
+          due_date: null,
+          source_lines: [1],
+          link_status: "verified",
+          flags: ["needs_owner", "no_due_date"],
+          status: "open",
+          first_seen_meeting_id: "m-1",
+          superseded_by: null,
+          superseded_meeting_id: null,
+          suggested_done_by: null,
+        },
+      ],
+      series_members: [
+        { series_id: "s-1", email: "alice@example.com", role: "organizer" },
+      ],
+      series_team_links: [],
+    };
+
+    const mockClient = {
+      from: (table: string) => {
+        const readResult = { data: existingRows[table] ?? [], error: null };
+        const writeOk = Promise.resolve({ error: null });
+        let pendingDelete = false;
+        const builder = {
+          select: () => builder,
+          eq: () => builder,
+          in: (_col: string, vals: unknown[]) => {
+            if (pendingDelete) {
+              deletes[table] = [...(deletes[table] ?? []), ...vals];
+              return writeOk;
+            }
+            return builder;
+          },
+          order: () => Promise.resolve(readResult),
+          maybeSingle: () => Promise.resolve(readResult),
+          upsert: (rows: unknown) => {
+            const list = Array.isArray(rows) ? rows : [rows];
+            upserts[table] = [...(upserts[table] ?? []), ...list];
+            return writeOk;
+          },
+          delete: () => {
+            pendingDelete = true;
+            return builder;
+          },
+          insert: (rows: unknown) => {
+            const list = Array.isArray(rows) ? rows : [rows];
+            upserts[table] = [...(upserts[table] ?? []), ...list];
+            return writeOk;
+          },
+          then: (resolve: (val: typeof readResult) => unknown) =>
+            Promise.resolve(readResult).then(resolve),
+        };
+        return builder;
+      },
+    };
+    mockedCreateClient.mockReturnValue(
+      mockClient as unknown as ReturnType<typeof createClient>
+    );
+
+    const saved = await supabaseStore.saveSeries({
+      id: "s-1",
+      name: "Product Weekly",
+      members: [{ email: "alice@example.com", role: "organizer" }],
+      meetings: [
+        {
+          id: "m-1",
+          title: "Kickoff",
+          date: "2026-11-05",
+          status: "extracted",
+          transcriptLines: [{ line: 1, text: "Alice: Ship it." }],
+          items: [
+            {
+              id: "item-unchanged",
+              type: "decision",
+              text: "Ship on Monday",
+              sourceLines: [1],
+              linkStatus: "verified",
+              flags: [],
+              status: "open",
+              firstSeenMeetingId: "m-1",
+            },
+            {
+              id: "item-new",
+              type: "action",
+              text: "Publish notes",
+              owner: "Bob",
+              sourceLines: [1],
+              linkStatus: "verified",
+              flags: ["no_due_date"],
+              status: "open",
+              firstSeenMeetingId: "m-1",
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(saved.ok).toBe(true);
+    expect(upserts.series).toBeUndefined();
+    expect(upserts.meetings).toBeUndefined();
+    expect(upserts.series_members).toBeUndefined();
+    expect(deletes.items).toEqual(["item-removed"]);
+    expect(upserts.items).toHaveLength(1);
+    expect((upserts.items[0] as { id: string }).id).toBe("item-new");
+  });
 });
