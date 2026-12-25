@@ -17,7 +17,7 @@ MVP (Parts 1–5 and UI/extraction polish), Level 1 (Reconciliation), Level 2a (
 - Next.js 16 (App Router) + TypeScript (strict mode)
 - Tailwind CSS
 - Zod for API and LLM output validation
-- Local JSON file store (`data/store.json`, default) or Supabase Postgres (`STORE_BACKEND=supabase`)
+- Supabase Postgres (`STORE_BACKEND=supabase`)
 - Supabase Auth (`@supabase/ssr` and `@supabase/supabase-js`) with `proxy.ts` session handling
 - Groq API (`openai/gpt-oss-20b`) behind `lib/llm.ts` for transcript extraction
 - Gemini API (`gemini-3.5-flash-lite`) behind `lib/llm.ts` for optional "Catch me up" prose
